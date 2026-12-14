@@ -17,8 +17,23 @@ const RK = new THREE.Vector3(); // iskeletin çizilen kalça noktası
 const RH = { lh: new THREE.Vector3(), rh: new THREE.Vector3(), lf: new THREE.Vector3(), rf: new THREE.Vector3() }; // iskelet hedefleri: eller ve ayaklar
 const duman = Array.from({ length: 14 }, () => { const m = add(scene, SG, new THREE.MeshBasicMaterial({ color: 0x4a4a4e, transparent: true, opacity: 0.4, depthWrite: false }), 0, 0, 0, 0.15); m.visible = false; return m; });
 // oyuncunun başının üstündeki isim
-function isimEtiketi(ad, renk) { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.font = '900 36px system-ui,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 7; g.strokeStyle = '#000'; g.strokeText(ad, 128, 34); g.fillStyle = renk; g.fillText(ad, 128, 34);
+function isimEtiketi(ad, renk) { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.font = '900 36px system-ui,Arial'; { const w = g.measureText(ad).width; if (w > 236) g.font = '900 ' + Math.floor((36 * 236) / w) + 'px system-ui,Arial'; } /* uzun ad sığsın */ g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 7; g.strokeStyle = '#000'; g.strokeText(ad, 128, 34); g.fillStyle = renk; g.fillText(ad, 128, 34);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, fog: false })); s.scale.set(1.5, 0.375, 1); s.renderOrder = 6; return s; }
+// başın üstündeki yazı: haydut, seyirci yardımcısı (hediye atanın adı ve yaptığı iş) ya da oyuncunun adı
+const etiketYazi = (p) => (p.bt ? L('haydutAd') : p.yd ? (p.n ? '🎁 ' + p.n + (p.is ? ' ' + p.is : '') : L('seyirciBos')) : p.n);
+const etiketRenk = (p) => (p.bt ? '#ff5a5f' : p.yd ? (p.n ? '#ff5c8a' : '#8fe9ff') : '#' + COL[p.c % 4].toString(16).padStart(6, '0'));
+// TikTok yayın kipi: kalp sayacı, görevdeki yardımcılar ve son hediyeler (sol ortada)
+let ttIz = '';
+function ttCiz(V) {
+  const t = V.T.tt, el = $('tt');
+  if (!t || V.T.s === 'lobby') { if (ttIz) { ttIz = ''; el.style.display = 'none'; } return; }
+  const [kalp, esik, akis] = t, yd = V.p.filter((p) => p.yd && p.n);
+  const kac = (s) => String(s).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';'); // seyirci adları HTML olarak yorumlanmasın
+  let h = `<div class="kalp">${L('ttKalp', kalp, esik)}<i><b style="width:${Math.min(100, (kalp / esik) * 100).toFixed(1)}%"></b></i></div>`;
+  for (const p of yd) h += `<div class="yd">🎁 ${kac(p.n)} ${p.is || ''} <small>${p.gs} ${L('sn')}</small></div>`;
+  for (const [tur, nick, metin] of akis) h += `<div class="ak">${tur === 'h' ? '🎁 ' + kac(nick) + ': ' + kac(metin) : tur === 't' ? L('ttAkisTakip', kac(nick)) : L('ttAkisPaylasim', kac(nick))}</div>`;
+  if (h !== ttIz) { ttIz = h; el.innerHTML = h; el.style.display = 'block'; }
+}
 // polis aracı darbe alınca: yaylar çöker, burnu dalar, sarsılır, kıvılcım saçar; hasarlıysa kaputtan duman tüter
 const kivilcim = Array.from({ length: 14 }, () => { const m = add(scene, SG, new THREE.MeshBasicMaterial({ color: 0xffd23f }), 0, 0, 0, 0.05); m.visible = false; return m; });
 const polDuman = Array.from({ length: 16 }, () => { const m = add(scene, SG, new THREE.MeshBasicMaterial({ color: 0x55575c, transparent: true, opacity: 0.5, depthWrite: false }), 0, 0, 0, 0.2); m.visible = false; return m; });
@@ -104,7 +119,7 @@ function asamaPanel(t, V) {
   // karakter seçimi: herkes kendi karakterini seçer, başkasının aldığı seçilemez
   let h = `<div class="baslik">${L('karakterSec')}</div><div class="kutular karakterler">`;
   for (let c = 0; c < 4; c++) {
-    const sahip = V.p.find((p) => !p.bt && p.c === c), ben = sahip && sahip.id === net.myId, renk = '#' + COL[c].toString(16).padStart(6, '0');
+    const sahip = V.p.find((p) => !p.bt && !p.yd && p.c === c), ben = sahip && sahip.id === net.myId, renk = '#' + COL[c].toString(16).padStart(6, '0');
     h += `<button data-kr="${c}" class="${ben ? 'secili' : ''}" ${sahip && !ben ? 'disabled' : ''} style="border-color:${renk}${ben ? ';background:' + renk + '55' : ''}"><b style="color:${renk}">●</b><span>${sahip ? sahip.n + (ben ? ' ✓' : '') : L('bos')}</span></button>`;
   }
   h += `</div><div class="baslik">${L(net.isHost ? 'asamaSec' : 'sadeceSahip')}</div><div class="kutular">`;
@@ -223,7 +238,7 @@ function sonEkran(t, V) {
   if (win && t.lv > 0) h += `<div class="yildiz">${'★'.repeat(t.yz || 1)}<i>${'★'.repeat(3 - (t.yz || 1))}</i></div>`;
   h += `<div>${mesaj(t.why)}</div>`;
   if (win && t.lv > 0 && t.ac === t.lv + 1 && !ASAMA[t.lv + 1].sonsuz) h += `<div class="uyari">${L('yeniAsama', ASAMA[t.lv + 1].m)}</div>`;
-  const oy = V.p.filter((p) => !p.bt).sort((a, b) => (b.pu || 0) - (a.pu || 0));
+  const oy = V.p.filter((p) => !p.bt && !p.yd).sort((a, b) => (b.pu || 0) - (a.pu || 0));
   h += '<table class="tablo">' + oy.map((p, i) => {
     const ist = p.ist || {}, cip = SIRA.filter((k) => ist[k] > 0 && (k !== 'temiz' || ist[k] >= 5)).map((k) => `<span class="${NEG.includes(k) ? 'neg' : ''}">${yaz[k](ist[k])}</span>`).join('');
     return `<tr><td class="sira">${['🥇', '🥈', '🥉'][i] || i + 1 + '.'}</td><td class="ad" style="color:#${COL[p.c % 4].toString(16).padStart(6, '0')}">${p.n}</td><td class="pu">${p.pu || 0} <small>${L('puanAd')}</small></td><td class="cip">${cip}</td></tr>`;
@@ -242,6 +257,7 @@ function haritaGoster(h) {
 }
 export function draw(V, dt) {
   if ((V.T.hr | 0) !== gosterilen) haritaGoster(V.T.hr | 0);
+  ttCiz(V);
   const t = V.T, [qs, qx, qz, qhp, qsl, qu, qo, qd = 0] = V.q, ch = t.s === 'run' && (qs === 1 || qs === 2); sfx(V, dt);
   { const hd = t.hd || LEN; bitis.visible = !t.sn; bitis.position.set(cx(hd), yH(hd), hd); bitis.rotation.y = Math.atan2(cx(hd + 1) - cx(hd - 1), 2); } // sonsuz yolda bitiş yok
   cabG.rotation.y = t.ph; cpD = Math.cos(t.ph); spD = Math.sin(t.ph);
@@ -274,11 +290,12 @@ export function draw(V, dt) {
   if (ks > 0) { const a = new THREE.Vector3(kx, 2, kz + 1), b = nozzle.position, pts = []; const sag = Math.max(0.1, (7.5 - a.distanceTo(b)) * 0.18); for (let i = 0; i <= 6; i++) { const u = i / 6; pts.push(a.clone().lerp(b, u).add(new THREE.Vector3(0, -Math.sin(u * Math.PI) * sag, 0))); } hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, 0.06, 6), hoseMat); scene.add(hose); }
   const me = V.p.find((p) => p.id === net.myId), seen = new Set();
   for (const p of V.p) {
-    seen.add(p.id); let o = pm.get(p.id); if (o && o.c !== p.c) { scene.remove(o.g); if (o.rig) scene.remove(o.rig.root); pm.delete(p.id); delete RP[p.id]; o = null; } /* lobide karakter değişti */ if (!o) { o = playerMesh(p.c); o.c = p.c; pm.set(p.id, o); o.body.visible = false; o.s.forEach((m) => (m.visible = false)); o.l.forEach((m) => (m.visible = false)); /* model yüklenene dek eski kutu karakter görünmesin */ if (p.bt) { add(o.body, SG, M(0x111111), 0, 1.03, 0.01, 0.265, 0.3, 0.265); add(o.body, BG, new THREE.MeshBasicMaterial({ color: 0xffffff }), 0, 1.07, 0.25, 0.26, 0.05, 0.05); } makeRig(p.c, scene, p.bt ? 'haydut' : null, BOY).then((r) => { if (!r) { o.body.visible = true; o.s.forEach((m) => (m.visible = true)); o.l.forEach((m) => (m.visible = true)); return; } /* model yüklenemezse kutu karakter */ if (pm.get(p.id) !== o) { scene.remove(r.root); return; } levyeTak(r); o.rig = r; o.body.visible = false; o.s.forEach((m) => (m.visible = false)); o.l.forEach((m) => (m.visible = false)); }); o.tag = isimEtiketi(p.bt ? L('haydutAd') : p.n, p.bt ? '#ff5a5f' : '#' + COL[p.c % 4].toString(16).padStart(6, '0')); o.g.add(o.tag); RP[p.id] = Float32Array.from(p.P); }
+    seen.add(p.id); let o = pm.get(p.id); if (o && o.c !== p.c) { scene.remove(o.g); if (o.rig) scene.remove(o.rig.root); pm.delete(p.id); delete RP[p.id]; o = null; } /* lobide karakter değişti */ if (!o) { o = playerMesh(p.c); o.c = p.c; pm.set(p.id, o); o.body.visible = false; o.s.forEach((m) => (m.visible = false)); o.l.forEach((m) => (m.visible = false)); /* model yüklenene dek eski kutu karakter görünmesin */ if (p.bt) { add(o.body, SG, M(0x111111), 0, 1.03, 0.01, 0.265, 0.3, 0.265); add(o.body, BG, new THREE.MeshBasicMaterial({ color: 0xffffff }), 0, 1.07, 0.25, 0.26, 0.05, 0.05); } makeRig(p.c, scene, p.bt ? 'haydut' : p.yd ? 'seyirci' : null, BOY).then((r) => { if (!r) { o.body.visible = true; o.s.forEach((m) => (m.visible = true)); o.l.forEach((m) => (m.visible = true)); return; } /* model yüklenemezse kutu karakter */ if (pm.get(p.id) !== o) { scene.remove(r.root); return; } levyeTak(r); o.rig = r; o.body.visible = false; o.s.forEach((m) => (m.visible = false)); o.l.forEach((m) => (m.visible = false)); }); o.tagAd = etiketYazi(p); o.tag = isimEtiketi(o.tagAd, etiketRenk(p)); if (p.yd) o.tag.scale.set(2.1, 0.525, 1); /* yayında okunsun: seyirci adı büyük */ o.g.add(o.tag); RP[p.id] = Float32Array.from(p.P); }
     const P = RP[p.id]; for (let i = 0; i < 21; i++) P[i] = net.isHost || p.s || Math.abs(p.P[i] - P[i]) > 3 ? p.P[i] : P[i] + (p.P[i] - P[i]) * 0.4;
     o.g.visible = !p.d;
     const B = o.body; B.position.set(P[0], P[1], P[2]); v1.set(P[6] - P[0], P[7] - P[1], P[8] - P[2]); if (v1.lengthSq() < 1e-6) v1.set(0, 1, 0); B.quaternion.setFromUnitVectors(UP, v1.normalize()).multiply(qY.setFromAxisAngle(UP, p.y));
     o.s.forEach((m, k) => m.position.set(P[9 + k * 3], P[10 + k * 3], P[11 + k * 3])); o.s[2].rotation.y = o.s[3].rotation.y = p.y;
+    if (p.yd && o.tagAd !== etiketYazi(p)) { o.g.remove(o.tag); o.tag.material.map.dispose(); o.tag.material.dispose(); o.tagAd = etiketYazi(p); o.tag = isimEtiketi(o.tagAd, etiketRenk(p)); if (p.yd) o.tag.scale.set(2.1, 0.525, 1); /* yayında okunsun: seyirci adı büyük */ o.g.add(o.tag); } // seyirci yardımcısı: hediye atanın adı
     o.tag.position.set(P[6], P[7] + 0.62, P[8]);
     if (p.kz && !o.kasaM) { o.kasaM = add(scene, BG, M(0xb07a3a), 0, 0, 0, 0.5, 0.3, 0.5); } if (o.kasaM) { o.kasaM.visible = !!p.kz && !p.d; if (p.kz) { o.kasaM.position.set((P[9] + P[12]) / 2, (P[10] + P[13]) / 2 + 0.1, (P[11] + P[14]) / 2); o.kasaM.rotation.y = p.y; } } // elindeki erzak kasası
     eldeCiz(o, p, P);

@@ -54,6 +54,13 @@ Durum işaretleri: ✅ bitti · 🔨 sürüyor · ⬜ sırada · 🙋 proje sahi
 - ✅ Oyuncu puanları ve sayaçlar; anlık "+50" balonu; final: yıldızlar, konfeti, madalyalı sıralama tablosu
 - 🙋 Puan değerleri ve aşama zorluğu: oynayıp ayarlanmalı
 
+## TikTok canlı yayın (14.12)
+- ✅ Seyirci yardımcıları: hediye atanın adı kasadaki yardımcıya yazılır, yardımcı kendiliğinden işe koşar (yangın, lastik, hasar, kenar, haydut, hararet, açlık)
+- ✅ Kalpler yakıt doldurur; kalp gücü (300 kalp) yangını söndürür; takip ve paylaşım küçük ödüller; büyük hediye süper yardım
+- ✅ Bağlantı: masaüstünde kullanıcı adıyla doğrudan, tarayıcıda TikFinity köprüsüyle; ayarlarda deneme düğmeleri
+- 🙋 Gerçek bir canlı yayında deneme (masaüstü sürümü + kullanıcı adı); kalp ve süre değerlerini yayına göre ayarlamak
+- ⬜ Sohbet komutları (ör. "!korna"), hediye türüne göre farklı işler, yayın ekranı için sade arayüz
+
 ## 3. Steam hesabı ve mağaza sayfası
 - 🙋 Steamworks hesabı, vergi formu (W-8BEN tamamlandı), banka bilgisi, kayıt ücreti — KYC belge doğrulaması sürüyor (13.11)
 - 🙋 İsim kontrolü: "Road Hogs" adında oyun/marka var mı (Overwatch'taki "Roadhog" karakterine dikkat)

@@ -37,6 +37,12 @@ const PORT = 8791, OUT = path.join(__dirname, 'out'); fs.mkdirSync(OUT, { recurs
     await ev(() => { G.mkPlayer('kopuk', 'Kopuk'); G.conns.kopuk = { son: performance.now() - 8000, close() {} }; }); ok('bağlantısı kopan oyuncu düşer', await olana(() => !G.players.has('kopuk')));
     await sabit(); await ev(() => { const me = G.players.get('ben'); me.dead = 0; me.seatCd = 0; G.place(me, 0.7, 2.1, 1.2); }); await bekle(400); await p.keyboard.press('KeyE'); await bekle(1000); ok('şoför koltuğuna oturdu', await olana(() => G.players.get('ben').seat === 1)); await shot('4-sofor');
     await ev(() => { G.players.get('ben').seatT = 119.5; }); await bekle(1500); ok('2 dakikada koltuk fırlattı', await olana(() => G.players.get('ben').seat === 0));
+    // TikTok yayın kipi: kasada seyirci yardımcıları; hediye atanın adı yardımcıya yazılır, yardımcı yangını kendisi söndürür; kalpler yakıt doldurur
+    await sabit(); await ev(() => { const me = G.players.get('ben'); if (me.seat) { me.seat = 0; G.place(me, 0, 1.95, -3); } G.seyirci.yayinKipi(true); }); ok('yayın kipinde kasada yardımcılar', await olana(() => G.seyirci.yardimcilar().length === 4));
+    await ev(() => G.seyirci.hediye({ nick: 'Seyirci|1', ad: 'Rose', adet: 3, elmas: 1 })); ok('hediye atanın adı yardımcıda', await olana(() => G.seyirci.yardimcilar().some((h) => h.name === 'Seyirci1' && h.gorevT > 30)));
+    await ev(() => { G.T.nFire = 0; }); ok('yardımcı yangını söndürdü', await olana(() => G.FIRE.on, 3000) && await olana(() => !G.FIRE.on, 40000)); await sabit();
+    await ev(() => { G.T.fuel = 40; G.seyirci.kalp('x', 200); }); ok('kalpler yakıt doldurur', await olana(() => G.T.fuel > 45)); await shot('5-tiktok');
+    await ev(() => G.seyirci.yayinKipi(false)); ok('yayın kipi kapanınca yardımcılar gider', await olana(() => G.seyirci.yardimcilar().length === 0));
     await ev(() => { G.T.dmg = [40, 30, 20, 15]; }); await bekle(500); ok('can bitince oyun biter', await olana(() => G.T.state === 'over'));
     await p.keyboard.press('Enter'); await bekle(600); ok('yeniden: lobiye döndü', await olana(() => G.T.state === 'lobby'));
   } catch (e) { fail.push('istisna: ' + e.message); console.log(e); }

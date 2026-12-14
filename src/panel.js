@@ -5,6 +5,7 @@ import { mikKipi, mikSec, mikrofonlar, sesModu, sesleriUygula } from './sohbet.j
 import { kaliteUygula } from './scene.js';
 import { $, COL } from './world.js';
 import { TOUCH } from './input.js';
+import { TIKFINITY, TT, baglan, deneme, kayitli, kes, masaustu, ttDegisince } from './tiktok.js';
 
 let getV = () => null, kickFn = null;
 const acik = (id) => !$(id).classList.contains('kapali');
@@ -28,7 +29,7 @@ function oyuncuListesi() {
   const lobide = V.T.s === 'lobby', iz = DIL + V.p.map((p) => p.id + p.n).join() + lobide + net.isHost;
   if (iz === listeIz) return; listeIz = iz; el.innerHTML = '';
   for (const p of V.p) {
-    if (p.bt) continue;
+    if (p.bt || p.yd) continue; // haydut ve seyirci yardımcıları listede yok
     const sat = document.createElement('div'); sat.className = 'oyuncu';
     const ad = document.createElement('span'); ad.className = 'ad'; ad.textContent = p.n + (p.id === net.myId ? L('sen') : ''); ad.style.color = '#' + COL[p.c % 4].toString(16).padStart(6, '0'); sat.appendChild(ad);
     if (p.id !== net.myId) {
@@ -44,7 +45,24 @@ function oyuncuListesi() {
   if (net.isHost && !lobide) { const n = document.createElement('div'); n.className = 'not'; n.textContent = L('cikarNot'); el.appendChild(n); }
 }
 
-export function ayarAc(ac = !acik('ayar')) { $('ayar').classList.toggle('kapali', !ac); if (ac) { $('tuslar').classList.add('kapali'); listeIz = ''; oyuncuListesi(); } }
+// TikTok canlı yayın: kullanıcı adı (masaüstü) ya da TikFinity adresi, bağlan/kes, deneme düğmeleri. Yalnız oda sahibi bağlar.
+function tiktokPaneli() {
+  const el = $('ttayar'); el.innerHTML = '';
+  if (!net.isHost) { el.innerHTML = `<div class="not">${L('ttSahip')}</div>`; return; }
+  const sat = document.createElement('div'); sat.className = 'ttsat';
+  sat.innerHTML = `<input type="text" spellcheck="false"><button class="ttbag"></button>`; el.appendChild(sat);
+  const g = sat.querySelector('input'), b = sat.querySelector('button');
+  g.placeholder = masaustu() ? L('ttYerTutucu') : TIKFINITY; g.value = kayitli() || (masaustu() ? '' : TIKFINITY);
+  g.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') b.click(); }; // oyun tuşlarına gitmesin
+  const bagli = TT.durum === 'bagli' || TT.durum === 'baglaniyor';
+  b.textContent = L(bagli ? 'ttKes' : 'ttBaglan'); b.onclick = () => (bagli ? kes() : baglan(g.value));
+  const d = document.createElement('div'); d.className = 'ttdurum ' + TT.durum; d.textContent = L('tt_' + TT.durum) + (TT.durum === 'hata' ? ' — ' + (L('tth_' + TT.hata) ?? TT.hata) : ''); el.appendChild(d);
+  const k = document.createElement('div'); k.className = 'kay'; k.innerHTML = `<span>${L('ttDeneme')}</span><div class="kip"></div>`; el.appendChild(k);
+  for (const t of ['hediye', 'buyuk', 'kalp', 'takip']) { const x = document.createElement('button'); x.textContent = L('ttd_' + t); x.onclick = () => deneme(t); k.lastChild.appendChild(x); }
+  const n = document.createElement('div'); n.className = 'not'; n.innerHTML = L(masaustu() ? 'ttNotMasa' : 'ttNotWeb'); el.appendChild(n);
+}
+
+export function ayarAc(ac = !acik('ayar')) { $('ayar').classList.toggle('kapali', !ac); if (ac) { $('tuslar').classList.add('kapali'); listeIz = ''; oyuncuListesi(); tiktokPaneli(); } }
 export function tuslarAc(ac = !acik('tuslar')) { $('tuslar').classList.toggle('kapali', !ac); if (ac) $('ayar').classList.add('kapali'); }
 
 export function initPanel(opts) {
@@ -67,7 +85,7 @@ export function initPanel(opts) {
     // kan efekti (levye darbelerinde)
     const kn = document.createElement('div'); kn.className = 'kay'; kn.innerHTML = `<span>${L('kanAyar')}</span><div class="kip"></div>`; s.appendChild(kn);
     for (const v of [true, false]) { const b = document.createElement('button'); b.textContent = L(v ? 'acik' : 'kapali'); b.className = ui.kan === v ? 'secili' : ''; b.onclick = () => { ui.kan = v; try { localStorage.setItem('kk-kan', v ? '1' : '0'); } catch (e) {} sesler(); }; kn.lastChild.appendChild(b); } };
-  sesler(); dilDegisince(() => { sesler(); listeIz = ''; if (acik('ayar')) oyuncuListesi(); });
+  sesler(); tiktokPaneli(); ttDegisince(tiktokPaneli); dilDegisince(() => { sesler(); tiktokPaneli(); listeIz = ''; if (acik('ayar')) oyuncuListesi(); });
   $('ayarBtn').onclick = () => ayarAc(); $('tusBtn').onclick = () => tuslarAc();
   for (const b of document.querySelectorAll('.pkapat')) b.onclick = () => { ayarAc(false); tuslarAc(false); };
   if (TOUCH) $('tusBtn').style.display = 'none'; // tuş rehberi yalnız klavye için
