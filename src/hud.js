@@ -7,7 +7,6 @@ import { PISME, YANMA, POMPA, POMPA_SAP, BARBEKU, DEPO, KOL_T, RAD, SPOT, TAHTA,
 import { barbeku, izgaraEt, koz, satici, saticiKasa, pompaKol, vites, aynaKam, aynaM, aynaRT, ibreHiz, ibreIsi, kabinIc, kabinSus, SIS, dagG, dagKur, haritaIsik, kirikM, tahtaRenk, telsizM, yagKolu } from './scene.js';
 import { BG, CG, GRAY, M, SG, SKY, UP, add, airA, airHose, airTip, bitis, cabG, cabIn, cam, cam2, crM, dmgDent, dmgMark, dmgTag, drA, drBit, drCable, drill, exM, fireG, flames, fogS, glass, hoseMat, hpTag, koltuk, marks, needle, nozzle, obsMesh, oilM, pedB, pedG, pivot, pol, polL, polPark, rainP, ren, scene, steam, swheel, tanker, truck, v1, v2, valve, wheels, world } from './scene.js';
 import { BACA } from './detail.js';
-import { GUL_YANGIN } from './seyirci.js';
 import { makeRig, poseRig } from './rig.js';
 import { drawBar, limbV, playerMesh, pm, qY } from './bar.js';
 import { sfx, sm } from './audio.js';
@@ -23,34 +22,35 @@ function isimEtiketi(ad, renk) { const c = document.createElement('canvas'); c.w
 // başın üstündeki yazı: haydut, seyirci yardımcısı (hediye atanın adı ve yaptığı iş) ya da oyuncunun adı
 const etiketYazi = (p) => (p.bt ? (p.n && p.n !== 'HAYDUT' ? '🥷 ' + p.n : L('haydutAd')) : p.yd ? (p.n ? '🎁 ' + p.n + (p.is ? ' ' + p.is : '') : '') : p.n);
 const etiketRenk = (p) => (p.bt ? '#ff5a5f' : p.yd ? (p.n ? '#ff5c8a' : '#8fe9ff') : '#' + COL[p.c % 4].toString(16).padStart(6, '0'));
-// TikTok yayın kipi: sorun çıkınca seyirciye ne yapacağını söyleyen uyarılar (üst ortada, en çok 2 tane).
-// Sorun yokken tek satırlık ipucu döner. Dikey ekran (telefon) için ortalanmış, kısa yazılar.
+// TikTok yayın kipi: bela çıkınca üst ortada uyarı (kim çıkardı, beğeni ya da takiple nasıl biter, beğeni çubuğu).
+// Benzin %50 altına inince beğeni çağrısı. Sorun yokken tek satırlık ipucu döner. Hediyeler ekranda anlatılmaz.
 let ttIz = '';
 function ttUyarilar(V) {
-  const t = V.T, gul = t.tt[3] || 0, u = [];
+  const t = V.T, [kalp, esik, , , , bela = ['', '', '']] = t.tt, u = [], fiil = L('ttc_kurtar');
   if (t.s !== 'run') return u;
-  if (V.fr) u.push(['yangin', L('ttc_yangin'), L('ttc_yanginE', gul, GUL_YANGIN), gul / GUL_YANGIN]);
-  if (V.q[0] === 1 || V.q[0] === 2) u.push(['polis', L('ttc_polis'), L('ttc_polisE')]);
-  if (V.p.some((p) => p.bt && !p.d)) u.push(['haydut', L('ttc_haydut'), L('ttc_haydutE')]);
-  if (t.fl.some((f) => f)) u.push(['lastik', L('ttc_lastik'), L('ttc_lastikE'), t.tt[0] / t.tt[1]]);
-  if (t.f < 50) u.push(['benzin', L('ttc_benzin', Math.max(0, Math.round(t.f))), L('ttc_benzinE')]);
-  if (t.dm.reduce((a, b) => a + b, 0) >= 8) u.push(['ariza', L('ttc_ariza'), L('ttc_arizaE')]);
-  if (t.ht >= 70 || t.sl) u.push(['isi', L('ttc_isi'), L('ttc_isiE'), t.tt[0] / t.tt[1]]);
-  if (t.kk.includes('1')) u.push(['kenar', L('ttc_kenar'), L('ttc_kenarE')]);
+  const kurtar = (tur, baslik, kim) => u.push({ tur, baslik, kim, eylem: L('ttc_kurtarE', fiil[tur]), dolu: kalp / esik });
+  if (V.fr) kurtar('yangin', L('ttc_yangin'), bela[0]);
+  if (V.p.some((p) => p.bt && !p.d)) kurtar('haydut', L('ttc_haydut'), bela[2]);
+  if (V.q[0] === 1 || V.q[0] === 2) kurtar('polis', L('ttc_polis'), bela[1]);
+  if (t.f < 50) u.push({ tur: 'benzin', baslik: L('ttc_benzin', Math.max(0, Math.round(t.f))), eylem: L('ttc_benzinE') });
   return u.slice(0, 2);
 }
 function ttCiz(V) {
   const t = V.T.tt, el = $('tt'), acik = !!t && V.T.s !== 'lobby';
   document.body.classList.toggle('yayin', acik && V.T.s === 'run'); // yayın düzeni yalnız oyun sürerken (sonuç tablosu yerinde kalsın)
   if (!acik) { if (ttIz) { ttIz = ''; el.style.display = 'none'; } return; }
-  const sez = t[4], kac = (s) => String(s).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';'); // seyirci adları HTML olarak yorumlanmasın
+  const sez = t[4], belaT = t[6] || 0, kac = (s) => String(s).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';'); // seyirci adları HTML olarak yorumlanmasın
   const uyari = ttUyarilar(V);
   let h = '';
-  for (const [tur, baslik, eylem, dolu] of uyari) {
-    const bar = dolu === undefined ? '' : `<i><b style="width:${Math.round(Math.min(1, dolu) * 100)}%"></b></i>`;
-    h += `<div class="cagri ${tur}"><div class="bas">${baslik}</div><div class="ey">${eylem}</div>${bar}</div>`;
+  for (const c of uyari) {
+    const kim = c.kim ? ` <small>${L('ttc_kim', kac(c.kim))}</small>` : '';
+    const bar = c.dolu === undefined ? '' : `<i><b style="width:${Math.round(Math.min(1, c.dolu) * 100)}%"></b></i>`;
+    h += `<div class="cagri ${c.tur}"><div class="bas">${c.baslik}${kim}</div><div class="ey">${c.eylem}</div>${bar}</div>`;
   }
-  if (!uyari.length) { const ip = L('ttc_ipucu'); h += `<div class="ipucu">${ip[Math.floor(performance.now() / 7000) % ip.length]}</div>`; }
+  if (!uyari.length) { // sorun yok: ipucu 7 sn'de bir değişir; bela ipucunda bekleme süresi
+    const ip = L('ttc_ipucu'), i = Math.floor(performance.now() / 7000) % ip.length;
+    h += `<div class="ipucu">${ip[i]}${i === 0 && belaT > 0 ? L('ttc_bekle', belaT) : ''}</div>`;
+  }
   if (sez) h += `<div class="ipucu">${L('ttSezDurum', kac(sez[0]), sez[1], sez[2].map(kac).join(', '), sez[3])}</div>`;
   if (h !== ttIz) { ttIz = h; el.innerHTML = h; el.style.display = 'block'; }
 }

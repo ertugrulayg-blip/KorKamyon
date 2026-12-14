@@ -1,14 +1,17 @@
 // TikTok yayın kipi, oyun tarafı (yalnız oda sahibinde çalışır).
 // Kasada "seyirci yardımcıları" durur. Hediye atan seyircinin adı bir yardımcının başına yazılır ve o yardımcı
 // görev süresince kendiliğinden işe koşar: yangın, patlak lastik, hasar, kırık kenar, haydut, hararet, açlık.
-// Kalpler yakıt doldurur; kalp sayacı dolunca "kalp gücü" en acil sorunu giderir (önce yangını söndürür).
+// Denge: isteyen seyirci yoruma "yak", "polis", "haydut" yazıp bela çıkarır (BELA_ARA sn'de bir),
+// isteyen beğeniyle (kalp sayacı dolunca) ya da takip ederek (anında) belayı bitirir. Kalpler benzin de doldurur.
+// Hediyeler ekranda anlatılmaz ama işler: gönderenin adı bir yardımcıya yazılır, güller benzin, bela/kurtarış hediyeleri.
 // Bağlantı (TikTok, TikFinity, deneme düğmeleri) tiktok.js'te; buradaki işlevler olayları oyuna uygular.
 import { ARKA, KENAR, WHEEL, clamp, rnd } from './world.js';
 import { HARITA, SEZ } from './world.js';
 import { haydutGetir, yanginCikar, sezKalk, sezUzan, AH, AIR, BOT, PC, DEPO, DH, DRL, EX, EXT, FIRE, RAD, SPOT, T, TAHTA, fromCab, mkPlayer, place, players, say, tX, tZ } from './sim.js';
 
 // ---------- ayarlar (oynayıp ayarlanacak) ----------
-export const KALP_ESIK = 300; // bu kadar kalpte bir "kalp gücü"
+export const KALP_ESIK = 100; // bu kadar kalpte bir "kalp gücü" (en acil belayı bitirir)
+export const BELA_ARA = 30; // yorumla çıkan iki bela arasında en az bu kadar sn
 export const GUL_YAKIT = 5, GUL_YANGIN = 10; // her gül +%5 benzin; 10 gül biriktiğinde yangın söner (yangın yoksa hazır bekler)
 const KALP_YAKIT = 0.05; // kalp başına yakıt (%): 1000 kalp = %50
 const KASADA = 4; // kasada toplam kişi: gerçek oyuncular (şoför hariç) + yardımcılar
@@ -25,11 +28,11 @@ export const OZEL = [
 const kucuk = (s) => String(s || '').trim().toLocaleLowerCase('tr').replace(/ı/g, 'i'); // Türkçe küçük harf, ama İngilizce 'I' → 'i' ("Ice" → "ice")
 const ozelMi = (o) => OZEL.find((x) => +o.id === x.id || x.ad.map(kucuk).includes(kucuk(o.ad)));
 const SEZ_SURE = 20, SEZ_SIRA = 10; // yorumla şezlonga uzanan seyirci ne kadar yatar; sırada en çok kaç kişi bekler
-const ATES_SURE = 30; // yorumla yangına koşan yardımcının en uzun görev süresi
 const AKIS_SURE = 12; // hediye akışında bir satırın ekranda kalma süresi (sn)
 
 // Paylaşılan durum: snap() bunu istemcilere yollar (sim.js). on: yayın kipi açık mı.
-T.tt = { on: false, kalp: 0, esik: KALP_ESIK, gul: 0, akis: [], sez: 0 };
+// bela: [yangını, polisi, haydutu çıkaranın adı] (bela bitince silinir); belaT: yorumla yeni bela için kalan sn.
+T.tt = { on: false, kalp: 0, esik: KALP_ESIK, gul: 0, akis: [], sez: 0, bela: ['', '', ''], belaT: 0 };
 const bekleyen = []; // lobideyken gelen hediyeler: oyun başlayınca yardımcılara verilir
 
 export const yardimcilar = () => [...players.values()].filter((p) => p.yd);
@@ -65,17 +68,17 @@ export function hediye(o) {
 }
 // Bela ve kurtarış hediyeleri. Olay zaten varsa (ör. yangın sürüyorsa) yeni bela eklenmez.
 function ozelHediye(is, nick) {
-  if (is === 'yangin') { if (FIRE.on) return say('ttTrolBos', nick); yanginCikar(); say('ttTrolYangin', nick); }
+  if (is === 'yangin') { if (FIRE.on) return say('ttTrolBos', nick); yanginCikar(); T.tt.bela[0] = nick; say('ttTrolYangin', nick); }
   else if (is === 'polis') {
     if (HARITA || PC.st !== 0) return say('ttTrolBos', nick); // dağ yolunda polis yok
-    Object.assign(PC, { st: 1, x: -2.5, z: -45, hp: 100, t: 0, ram: 5, slip: 0, geri: 0, darbe: 0 }); T.sonPolis = T.t; say('ttTrolPolis', nick);
+    Object.assign(PC, { st: 1, x: -2.5, z: -45, hp: 100, t: 0, ram: 5, slip: 0, geri: 0, darbe: 0 }); T.sonPolis = T.t; T.tt.bela[1] = nick; say('ttTrolPolis', nick);
   } else if (is === 'haydut') {
     if (BOT) return say('ttTrolBos', nick);
-    haydutGetir(); if (BOT) BOT.name = nick; say('ttTrolHaydut', nick);
+    haydutGetir(); if (BOT) { BOT.name = nick; T.tt.bela[2] = nick; } say('ttTrolHaydut', nick);
   } else if (is === 'kurtar') {
-    if (PC.st === 1 || PC.st === 2) { PC.st = 3; T.autoT = Math.max(T.autoT, 12); }
-    if (BOT && !(BOT.outT > 0)) { BOT.outT = 1.3; BOT.hits = 3; }
-    if (FIRE.on) { FIRE.on = false; T.nFire = rnd(35, 55); }
+    if (polisVar()) polisKov();
+    if (haydutVar()) haydutKov();
+    if (FIRE.on) yanginBitir();
     say('ttKurtar', nick);
   }
 }
@@ -93,8 +96,11 @@ export function kalp(nick, adet = 1) {
 export function takip(nick) {
   yayinKipi(true); nick = temizAd(nick); akisEkle('t', nick);
   if (T.state !== 'run') return;
-  if (PC.st === 1 || PC.st === 2) { PC.st = 3; T.autoT = Math.max(T.autoT, 12); say('ttTakipPolis', nick); return; } // takip: polisten kaçış (polis geri çekilir)
-  for (const p of gercekler()) p.can = Math.min(100, p.can + 10); // polis yoksa ekibe can
+  // takip: en acil bela anında biter (yangın, haydut, polis); bela yoksa ekibe can
+  if (FIRE.on) { yanginBitir(); say('ttTakipYangin', nick); return; }
+  if (haydutVar()) { haydutKov(); say('ttTakipHaydut', nick); return; }
+  if (polisVar()) { polisKov(); say('ttTakipPolis', nick); return; }
+  for (const p of gercekler()) p.can = Math.min(100, p.can + 10);
   say('ttTakip', nick);
 }
 export function paylasim(nick) {
@@ -106,11 +112,25 @@ export function paylasim(nick) {
   say('ttPaylasimBos', nick);
 }
 
+// ---------- belayı bitirenler (kalp gücü, takip, kurtarış hediyesi) ----------
+const haydutVar = () => BOT && !(BOT.outT > 0);
+const polisVar = () => PC.st === 1 || PC.st === 2;
+function yanginBitir() { FIRE.on = false; T.nFire = rnd(35, 55); }
+function haydutKov() { BOT.outT = 1.3; BOT.hits = 3; }
+function polisKov() { PC.st = 3; T.autoT = Math.max(T.autoT, 12); }
+
 // ---------- yorum komutları ----------
 // "şezlong": yazanın adı boştaki bir yardımcıya yazılır, yardımcı şezlonga uzanır (SEZ_SURE sn). Şezlong doluysa sıraya girer.
-// "ateş": yangın varsa yazanın adıyla boştaki bir yardımcı söndürücüyü alıp yangına koşar.
+// "yak" / "polis" / "haydut": yazanın adıyla bela çıkar. Herkes bela çıkarmasın diye iki bela arasında BELA_ARA sn beklenir;
+// bela zaten varsa ya da beklerken yazılanlar sessizce geçilir (sohbet mesajla dolmasın).
 const kelimeler = (s) => kucuk(s).split(/[^a-zçğöşüâî0-9]+/).filter(Boolean); // ı → i: "yangın" de "yangin" olur
-const SEZ_KELIME = ['şezlong', 'sezlong', 'şezlon', 'sezlon', 'chair', 'sunbed'], ATES_KELIME = ['ateş', 'ates', 'yangın', 'yangin', 'fire'];
+const SEZ_KELIME = ['şezlong', 'sezlong', 'şezlon', 'sezlon', 'chair', 'sunbed'];
+const BELA_KELIME = { // kucuk() biçiminde: ı → i
+  yangin: ['yak', 'yangin', 'ateş', 'ates', 'fire', 'burn'],
+  polis: ['polis', 'police', 'cop', 'cops'],
+  haydut: ['haydut', 'hirsiz', 'bandit', 'thief'],
+};
+const belaOlur = (is) => (is === 'yangin' ? !FIRE.on : is === 'polis' ? !HARITA && PC.st === 0 : !BOT); // dağ yolunda polis yok
 const sezSira = []; let sezde = null; // sezde: { h (yardımcı), nick, t (kalan sn), yatti }
 const bosYardimci = () => yardimcilar().find((q) => !q.name && !(sezde && sezde.h === q));
 export function yorum(nick, metin) {
@@ -120,12 +140,11 @@ export function yorum(nick, metin) {
   if (k.some((w) => SEZ_KELIME.includes(w))) {
     if ((sezde && sezde.nick === nick) || sezSira.includes(nick) || sezSira.length >= SEZ_SIRA) return;
     sezSira.push(nick); if (sezde || sezSira.length > 1) say('ttSezSira', nick + '|' + sezSira.length);
-  } else if (k.some((w) => ATES_KELIME.includes(w))) {
-    if (!FIRE.on || yardimcilar().some((q) => q.yalniz === 'yangin')) return; // yangın yok ya da biri zaten koşuyor
-    const h = bosYardimci(); if (!h) return; // boşta yardımcı yok: hediyeli yardımcılar zaten yangına koşar
-    h.name = nick; h.gorevT = ATES_SURE; h.yalniz = 'yangin'; h.hedefAd = '';
-    say('ttAtes', nick);
+    return;
   }
+  const is = Object.keys(BELA_KELIME).find((b) => k.some((w) => BELA_KELIME[b].includes(w)));
+  if (!is || T.tt.belaT > 0 || T.cd > 0 || !belaOlur(is)) return;
+  ozelHediye(is, nick); T.tt.belaT = BELA_ARA;
 }
 function sezBitir(kalk = true) {
   const h = sezde.h; sezde = null;
@@ -153,9 +172,11 @@ function sezYonet(h, I, dt) {
   if (d < 0.5 && ![...players.values()].some((p) => p.sez)) { sezUzan(h, 0); sezde.yatti = true; }
 }
 
-// Kalp gücü: en acil sorunu giderir. Sıra: yangın, lastik, hasar, hararet; hiçbiri yoksa ekibin canı ve karnı dolar.
+// Kalp gücü: en acil sorunu giderir. Sıra: yangın, haydut, polis, lastik, hasar, hararet; hiçbiri yoksa ekibin canı ve karnı dolar.
 function kalpGucu() {
-  if (FIRE.on) { FIRE.on = false; T.nFire = rnd(35, 55); say('ttKalpYangin'); return; }
+  if (FIRE.on) { yanginBitir(); say('ttKalpYangin'); return; }
+  if (haydutVar()) { haydutKov(); say('ttKalpHaydut'); return; }
+  if (polisVar()) { polisKov(); say('ttKalpPolis'); return; }
   const w = T.flat.findIndex((f) => f);
   if (w >= 0) { T.flat[w] = 0; T.rep[w] = 0; say('ttKalpLastik'); return; }
   const en = T.dmg.indexOf(Math.max(...T.dmg));
@@ -178,7 +199,7 @@ function gorevVer(nick, sure) {
   const Y = yardimcilar(); if (!Y.length) { bekleyen.push([nick, sure]); return; }
   const h = Y.find((q) => q.name === nick) || Y.find((q) => !q.name) || Y.filter((q) => !sezde || q !== sezde.h).sort((a, b) => a.gorevT - b.gorevT)[0] || Y[0];
   if (sezde && sezde.h === h) sezBitir(false); // şezlongdaki yardımcı hediyeyle işe döner
-  const ek = h.name === nick && !h.yalniz ? h.gorevT : 0; h.yalniz = '';
+  const ek = h.name === nick ? h.gorevT : 0;
   h.name = nick; h.gorevT = Math.min(SURE_UST, ek + sure); h.hedefAd = '';
   say('ttYardimci', nick);
 }
@@ -200,7 +221,12 @@ export function stepSeyirci(dt) {
   const tt = T.tt;
   if (T.state === 'lobby' && (sezde || sezSira.length)) { sezSira.length = 0; sezde = null; tt.sez = 0; } // yeni oyunda şezlong sırası boş
   for (const a of tt.akis) a[3] -= dt;
-  if (FIRE.on && tt.gul >= GUL_YANGIN && T.state === 'run') { FIRE.on = false; T.nFire = rnd(35, 55); tt.gul = 0; say('ttGulYangin'); } // biriken güller yangını söndürür
+  if (tt.belaT > 0) tt.belaT = Math.max(0, tt.belaT - dt);
+  if (T.state === 'lobby') tt.belaT = 0;
+  if (!FIRE.on) tt.bela[0] = ''; // bela bitince çıkaranın adı ekrandan kalkar
+  if (!polisVar()) tt.bela[1] = '';
+  if (!haydutVar()) tt.bela[2] = '';
+  if (FIRE.on && tt.gul >= GUL_YANGIN && T.state === 'run') { yanginBitir(); tt.gul = 0; say('ttGulYangin'); } // biriken güller yangını söndürür
   tt.akis = tt.akis.filter((a) => a[3] > 0);
   // kasada toplam KASADA kişi olsun: tek başına yayın yapan şoförün arkasında 4 yardımcı, her gerçek oyuncu için bir eksik
   const ister = tt.on && T.state !== 'lobby' ? Math.max(1, KASADA + 1 - gercekler().length) : 0;
@@ -218,7 +244,6 @@ export function stepSeyirci(dt) {
 // Yapılacak işler, önem sırasıyla. arac: elle tutulan alet (hortum, matkap, söndürücü); yer: aletin durduğu yer.
 function isler(h) {
   const L = [];
-  if (h.yalniz === 'yangin') return FIRE.on && (EX.holder == null || EX.holder === h.id) ? [{ k: 'yangin', ikon: '🧯', arac: EX, yer: EXT, hedef: [FIRE.x, FIRE.z], yakin: 0.75 }] : []; // yorumla gelen: yalnız yangın
   const benim = (A) => A.holder == null || A.holder === h.id; // alet boşta ya da zaten bende (gerçek oyuncu tutuyorsa ona bırak)
   if (FIRE.on && benim(EX)) L.push({ k: 'yangin', ikon: '🧯', arac: EX, yer: EXT, hedef: [FIRE.x, FIRE.z], yakin: 0.75 });
   for (let w = 0; w < 4; w++) if (T.flat[w] && benim(AH)) L.push({ k: 'lastik', ikon: '🛞', arac: AH, yer: AIR, hedef: [Math.sign(WHEEL[w][0]) * 1.15, clamp(WHEEL[w][2], ARKA + 0.9, 1.2)], yakin: 0.3 });
@@ -243,7 +268,6 @@ function yonet(h, dt, alinan) {
     if (n >= (c.coklu || 1)) continue;
     alinan.set(kaynak, n + 1); is = c; break;
   }
-  if (!is && h.yalniz && h.gorevT > 0) { h.gorevT = 0; h.yalniz = ''; h.name = ''; } // yorumla gelen işini bitirdi
   h.is = is ? is.ikon : '';
   if (h.dead > 0 || h.stun > 0) { h.inp = I; return; }
   if (!is) { bosta(h, I, dt); h.inp = I; return; }

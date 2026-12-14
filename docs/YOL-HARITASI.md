@@ -60,6 +60,7 @@ Durum işaretleri: ✅ bitti · 🔨 sürüyor · ⬜ sırada · 🙋 proje sahi
 - ✅ Gül benzin doldurur, 10 gül yangını söndürür; takip polisten kaçırır; paylaşım tamir eder; ekranda seyirci için hediye rehberi
 - ✅ Bela hediyeleri (dondurma → yangın, donut → polis, GG → haydut), kurtarış (parmak kalp); yorumla şezlong (sıralı) ve yangın söndürme
 - ✅ Dikey (telefon) yayın düzeni: sorun çıkınca üst ortada "şunu yap" uyarısı (yangın, polis, haydut, lastik, benzin, arıza, ısı, kenar); soldaki rehber kalktı; masaüstünde Dikey pencere düğmesi
+- ✅ Sadeleşme: yorumla bela (yak/polis/haydut, 30 sn'de bir), beğeni ve takiple kurtarış; ekranda hediye istenmez
 - ✅ TikTok profil resmi (`marketing/tiktok/profil.png`)
 - ✅ Bağlantı: masaüstünde kullanıcı adıyla doğrudan, tarayıcıda TikFinity köprüsüyle; ayarlarda deneme düğmeleri
 - 🙋 Gerçek bir canlı yayında deneme (masaüstü sürümü + kullanıcı adı); kalp ve süre değerlerini yayına göre ayarlamak

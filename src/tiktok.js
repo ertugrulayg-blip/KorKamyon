@@ -72,5 +72,5 @@ export function deneme(tur) {
   else if (tur === 'kalp') olay('like', { user: { nickname: rastgele() }, likeCount: 100 });
   else if (tur === 'takip') olay('follow', { user: { nickname: rastgele() } });
   else if (tur === 'paylas') olay('share', { user: { nickname: rastgele() } });
-  else if (tur === 'sezlong' || tur === 'ates') olay('chat', { user: { nickname: rastgele() }, comment: tur === 'sezlong' ? 'şezlong!' : 'ateş' });
+  else if (tur === 'sezlong' || tur === 'yak' || tur === 'polis') olay('chat', { user: { nickname: rastgele() }, comment: { sezlong: 'şezlong!', yak: 'yak', polis: 'polis' }[tur] });
 }

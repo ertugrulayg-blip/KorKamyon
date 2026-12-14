@@ -2,6 +2,14 @@
 
 Yeni kararlar en üste eklenir. Her kayıt: tarih, karar, neden.
 
+## 2026-12-14 — TikTok sadeleşti: yorumla bela, beğeni ve takiple kurtarış
+- Ekranda hediye istenmez ("hediye gönder" yazısı yok). Hediyeler yine çalışır (ad yardımcıya yazılır, gül benzin, bela/kurtarış hediyeleri) ama anlatılmaz.
+- Denge: bela bedava, kurtarış etkileşimle. Seyirci yoruma **yak** (yangın), **polis**, **haydut** yazar; çıkaranın adı uyarıda görünür. Herkes bela çıkarmasın diye yorumla iki bela arasında 30 sn (`BELA_ARA`); bela zaten varsa ya da beklerken yazılanlar sessizce geçilir.
+- Bitirmek: ❤️ beğeni sayacı (`KALP_ESIK` 300 → 100) dolunca en acil bela biter (yangın, haydut, polis, sonra lastik, hasar, hararet); ➕ takip belayı anında bitirir. Beğeni ayrıca benzin doldurur; benzin %50 altında "❤️ BEĞEN: benzin dolsun".
+- Yorumdaki "ateş" artık yangın çıkarır (eskiden söndürürdü). Lastik, arıza, ısınma, kırık kenar uyarıları kalktı (oyuncular ve hediyeli yardımcılar halleder).
+- Sorun yokken ipucu satırı: yorumla bela (bekleme süresiyle), beğen, takip et, şezlong.
+Neden: sahibi ekranın karmaşıklaştığını, açıkça hediye istenmemesini, isteyenin bela çıkarıp isteyenin kurtarmasını ve sürekli takip ve beğeni gelmesini istedi.
+
 ## 2026-12-14 — TikTok yayını dikey; soldaki rehber yerine anlık uyarılar
 - Yayın dikey (telefon, 9:16) düşünülerek düzenlendi. Masaüstünde Ayarlar → TikTok → Pencere: Dikey, pencereyi ekran yüksekliğinde 9:16 yapar (TikTok Live Studio pencereyi yakalar); Yatay eski boyuta döner.
 - Soldaki sürekli rehber, görevdeki yardımcı listesi ve hediye akışı kalktı (adlar zaten yardımcıların başında). Yerine sorun çıkınca üst ortada yanıp sönen uyarı, en çok 2 tane: 🔥 yangın → 10 gül (sayaçla) ya da yoruma "ateş" · 🚓 polis → takip et · 🥷 haydut → parmak kalp · 🛞 lastik → hediye ya da beğen · ⛽ benzin %50 altı → beğen, gül · 🔧 arıza → paylaş · 🌡 ısınma → beğen · 🪵 kırık kenar → paylaş.
