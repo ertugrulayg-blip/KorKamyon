@@ -17,6 +17,9 @@ function boyaFn(tur, ci) {
   if (tur === 'haydut') return (r, g, b) => { // haydut: kara kot, kırmızı tişört
     if (kotMu(r, g, b)) { const k = (r + g + b) / 3 / 255; return [40 + 60 * k, 38 + 55 * k, 42 + 60 * k]; }
     if (acikMi(r, g, b)) { const k = r / 255; return [200 * k, 40 * k, 36 * k]; } return null; };
+  if (tur === 'seyirci') return (r, g, b) => { // seyirci yardımcısı (TikTok): pembe kot, turkuaz tişört
+    if (kotMu(r, g, b)) { const k = Math.min(1.25, (Math.max(r, g, b) / 255) * 1.7); return [Math.min(255, 254 * k), Math.min(255, 44 * k), Math.min(255, 85 * k)]; }
+    if (acikMi(r, g, b)) { const k = r / 255; return [37 * k, 244 * k, 238 * k]; } return null; };
   if (tur === 'barmen') return (r, g, b) => (kotMu(r, g, b) ? (() => { const k = (r + g + b) / 3 / 255; return [110 + 70 * k, 74 + 50 * k, 44 + 30 * k]; })() : null); // kahverengi pantolon
   const h = HEDEF[ci % 4];
   return (r, g, b) => { if (!kotMu(r, g, b)) return null; const k = Math.min(1.25, (Math.max(r, g, b) / 255) * 1.7); return [Math.min(255, h[0] * k), Math.min(255, h[1] * k), Math.min(255, h[2] * k)]; };
@@ -53,7 +56,7 @@ function ik(ust, orta, uc, hedef, kutup, a, b) {
 }
 
 // Bir karakter kopyası üretir. Model yüklenmemişse null döner.
-// tur: null (oyuncu, ci rengi), 'haydut' ya da 'barmen'.
+// tur: null (oyuncu, ci rengi), 'haydut', 'barmen' ya da 'seyirci' (TikTok yardımcısı).
 export async function makeRig(ci, parent, tur = null, olcek = 1) {
   const m = await loadModel('assets/chars/' + GOVDE); if (!m) return null;
   const root = new THREE.Group(), model = cloneSkinned(m);

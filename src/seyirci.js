@@ -1,0 +1,200 @@
+// TikTok yayın kipi, oyun tarafı (yalnız oda sahibinde çalışır).
+// Kasada "seyirci yardımcıları" durur. Hediye atan seyircinin adı bir yardımcının başına yazılır ve o yardımcı
+// görev süresince kendiliğinden işe koşar: yangın, patlak lastik, hasar, kırık kenar, haydut, hararet, açlık.
+// Kalpler yakıt doldurur; kalp sayacı dolunca "kalp gücü" en acil sorunu giderir (önce yangını söndürür).
+// Bağlantı (TikTok, TikFinity, deneme düğmeleri) tiktok.js'te; buradaki işlevler olayları oyuna uygular.
+import { ARKA, KENAR, WHEEL, clamp, rnd } from './world.js';
+import { AH, AIR, BOT, DEPO, DH, DRL, EX, EXT, FIRE, RAD, SPOT, T, TAHTA, fromCab, mkPlayer, place, players, say, tX, tZ } from './sim.js';
+
+// ---------- ayarlar (oynayıp ayarlanacak) ----------
+export const KALP_ESIK = 300; // bu kadar kalpte bir "kalp gücü"
+const KALP_YAKIT = 0.05; // kalp başına yakıt (%): 1000 kalp = %50
+const KASADA = 4; // kasada toplam kişi: gerçek oyuncular (şoför hariç) + yardımcılar
+const SURE_TABAN = 25, SURE_ELMAS = 3, SURE_UST = 180; // görev süresi (sn): 25 + elmas × 3, en çok 3 dk
+const BUYUK_HEDIYE = 99; // bu kadar elmaslık hediye ayrıca "süper yardım" getirir
+const AKIS_SURE = 12; // hediye akışında bir satırın ekranda kalma süresi (sn)
+
+// Paylaşılan durum: snap() bunu istemcilere yollar (sim.js). on: yayın kipi açık mı.
+T.tt = { on: false, kalp: 0, esik: KALP_ESIK, akis: [] };
+const bekleyen = []; // lobideyken gelen hediyeler: oyun başlayınca yardımcılara verilir
+
+export const yardimcilar = () => [...players.values()].filter((p) => p.yd);
+const gercekler = () => [...players.values()].filter((p) => !p.bot && !p.yd);
+// Seyirci adı: mesajlarda '|' ayraç olduğu için temizlenir, çok uzunsa kısaltılır.
+const temizAd = (s) => String(s || '').replace(/[|\u0000-\u001f]/g, '').trim().slice(0, 14) || '?';
+
+// Yayın kipi: TikTok'a bağlanınca (ya da deneme düğmesine basınca) açılır.
+export function yayinKipi(acik) { T.tt.on = !!acik; }
+
+function akisEkle(tur, nick, metin = '') {
+  T.tt.akis.unshift([tur, nick, metin, AKIS_SURE]);
+  if (T.tt.akis.length > 5) T.tt.akis.length = 5;
+}
+
+// ---------- seyirci olayları ----------
+// Hediye: { nick, ad (hediyenin adı), adet, elmas (tanesinin değeri) }
+export function hediye(o) {
+  yayinKipi(true);
+  const nick = temizAd(o.nick), adet = Math.max(1, o.adet | 0), elmas = Math.max(1, o.elmas | 0), toplam = adet * elmas;
+  akisEkle('h', nick, (o.ad || '🎁') + (adet > 1 ? ' ×' + adet : ''));
+  const sure = Math.min(SURE_UST, SURE_TABAN + toplam * SURE_ELMAS);
+  if (T.state !== 'run') { bekleyen.push([nick, sure]); if (bekleyen.length > 8) bekleyen.shift(); return; }
+  gorevVer(nick, sure);
+  if (toplam >= BUYUK_HEDIYE) superYardim(nick);
+}
+// Kalp (beğeni): her kalp biraz yakıt; sayaç dolunca kalp gücü.
+export function kalp(nick, adet = 1) {
+  yayinKipi(true);
+  if (T.state !== 'run' || T.cd > 0) return;
+  adet = Math.max(1, adet | 0);
+  T.fuel = Math.min(100, T.fuel + adet * KALP_YAKIT);
+  T.tt.kalp += adet;
+  while (T.tt.kalp >= T.tt.esik) { T.tt.kalp -= T.tt.esik; kalpGucu(); }
+}
+export function takip(nick) {
+  yayinKipi(true); nick = temizAd(nick); akisEkle('t', nick);
+  if (T.state !== 'run') return;
+  for (const p of gercekler()) p.can = Math.min(100, p.can + 10);
+  say('ttTakip', nick);
+}
+export function paylasim(nick) {
+  yayinKipi(true); nick = temizAd(nick); akisEkle('p', nick);
+  if (T.state !== 'run') return;
+  T.fuel = Math.min(100, T.fuel + 5);
+  say('ttPaylasim', nick);
+}
+
+// Kalp gücü: en acil sorunu giderir. Sıra: yangın, lastik, hasar, hararet; hiçbiri yoksa ekibin canı ve karnı dolar.
+function kalpGucu() {
+  if (FIRE.on) { FIRE.on = false; T.nFire = rnd(35, 55); say('ttKalpYangin'); return; }
+  const w = T.flat.findIndex((f) => f);
+  if (w >= 0) { T.flat[w] = 0; T.rep[w] = 0; say('ttKalpLastik'); return; }
+  const en = T.dmg.indexOf(Math.max(...T.dmg));
+  if (T.dmg[en] > 0) { T.dmg[en] = Math.max(0, T.dmg[en] - 25); say('ttKalpHasar'); return; }
+  if (T.heat > 30 || T.stall) { T.heat = 0; say('ttKalpSu'); return; }
+  for (const p of gercekler()) p.can = Math.min(100, p.can + 25);
+  T.tok = Math.min(100, (T.tok ?? 100) + 20);
+  say('ttKalpCan');
+}
+// Büyük hediye: her şey bir anda düzelir.
+function superYardim(nick) {
+  T.flat = [0, 0, 0, 0]; T.rep = [0, 0, 0, 0]; FIRE.on = false;
+  T.dmg = T.dmg.map((d) => Math.max(0, d - 30)); T.fuel = Math.min(100, T.fuel + 30); T.heat = 0;
+  for (const p of gercekler()) p.can = 100;
+  say('ttSuper', nick);
+}
+
+// Hediye atanın adı bir yardımcıya yazılır. Aynı seyirci yine atarsa süresi uzar; boş yardımcı yoksa süresi en az kalan devredilir.
+function gorevVer(nick, sure) {
+  const Y = yardimcilar(); if (!Y.length) { bekleyen.push([nick, sure]); return; }
+  const h = Y.find((q) => q.name === nick) || Y.find((q) => !q.name) || Y.slice().sort((a, b) => a.gorevT - b.gorevT)[0];
+  const ek = h.name === nick ? h.gorevT : 0;
+  h.name = nick; h.gorevT = Math.min(SURE_UST, ek + sure); h.hedefAd = '';
+  say('ttYardimci', nick);
+}
+
+// ---------- yardımcıların kasaya eklenmesi ve çıkarılması ----------
+let sayac = 0;
+function yardimciEkle() {
+  const h = mkPlayer('seyirci' + ++sayac, '');
+  Object.assign(h, { yd: 1, ci: 6, gorevT: 0, is: '', hedefAd: '', enYakin: 1e9, takilT: 0, vurT: 0, vurNo: 0, alNo: 0, ev: rnd(0, 1) });
+  return h;
+}
+function cikar(h) {
+  for (const A of [AH, DH, EX]) if (A.holder === h.id) A.holder = null;
+  players.delete(h.id);
+}
+
+// ---------- her adım (main.js, simStep'ten sonra) ----------
+export function stepSeyirci(dt) {
+  const tt = T.tt;
+  for (const a of tt.akis) a[3] -= dt;
+  tt.akis = tt.akis.filter((a) => a[3] > 0);
+  // kasada toplam KASADA kişi olsun: tek başına yayın yapan şoförün arkasında 4 yardımcı, her gerçek oyuncu için bir eksik
+  const ister = tt.on && T.state !== 'lobby' ? Math.max(1, KASADA + 1 - gercekler().length) : 0;
+  let Y = yardimcilar();
+  while (Y.length < ister) { yardimciEkle(); Y = yardimcilar(); }
+  while (Y.length > ister) { cikar(Y.find((q) => !q.name) || Y[Y.length - 1]); Y = yardimcilar(); }
+  if (T.state !== 'run') { for (const h of Y) h.inp = {}; return; }
+  while (bekleyen.length && Y.some((q) => !q.name)) { const [n, s] = bekleyen.shift(); gorevVer(n, s); }
+  const alinan = new Map(); // bu adımda yardımcıların üstlendiği aletler ve işler (kaç kişi)
+  for (const h of Y) yonet(h, dt, alinan);
+}
+
+// ---------- yardımcının aklı ----------
+// Yapılacak işler, önem sırasıyla. arac: elle tutulan alet (hortum, matkap, söndürücü); yer: aletin durduğu yer.
+function isler(h) {
+  const L = [];
+  const benim = (A) => A.holder == null || A.holder === h.id; // alet boşta ya da zaten bende (gerçek oyuncu tutuyorsa ona bırak)
+  if (FIRE.on && benim(EX)) L.push({ k: 'yangin', ikon: '🧯', arac: EX, yer: EXT, hedef: [FIRE.x, FIRE.z], yakin: 0.75 });
+  for (let w = 0; w < 4; w++) if (T.flat[w] && benim(AH)) L.push({ k: 'lastik', ikon: '🛞', arac: AH, yer: AIR, hedef: [Math.sign(WHEEL[w][0]) * 1.15, clamp(WHEEL[w][2], ARKA + 0.9, 1.2)], yakin: 0.3 });
+  const hasar = [0, 1, 2, 3].filter((w) => T.dmg[w] > 0).sort((a, b) => T.dmg[b] - T.dmg[a]);
+  for (const w of hasar) if (benim(DH)) L.push({ k: 'hasar', ikon: '🔧', arac: DH, yer: DRL, hedef: [Math.sign(SPOT[w][0]) * 1.05, SPOT[w][2]], yakin: 0.3 });
+  const kenar = KENAR.find((k) => k.kirik);
+  if (kenar) L.push({ k: 'kenar', ikon: '🔨', kenar });
+  if (BOT && !(BOT.outT > 0)) L.push({ k: 'haydut', ikon: '🥷', coklu: 2 });
+  if (T.heat >= 45 || T.stall || (T.heat > 10 && h.is === '🌡')) L.push({ k: 'su', ikon: '🌡' }); // başlayan iyice soğutur
+  if (T.ol.erzak && T.tok < 45 && T.erzak.muz + T.erzak.portakal > 0) L.push({ k: 'yemek', ikon: '🍌' });
+  return L;
+}
+
+function yonet(h, dt, alinan) {
+  const I = {};
+  h.can = 100; // yardımcılar bayılmaz
+  if (h.gorevT > 0) { h.gorevT -= dt; if (h.gorevT <= 0) { h.gorevT = 0; say('ttGorevBitti', h.name); h.name = ''; } }
+  let is = null;
+  if (h.gorevT > 0 && h.dead <= 0) for (const c of isler(h)) { // her aleti bir yardımcı alır; haydutu en çok iki yardımcı döver
+    const kaynak = c.arac || c.k, n = alinan.get(kaynak) || 0;
+    if (n >= (c.coklu || 1)) continue;
+    alinan.set(kaynak, n + 1); is = c; break;
+  }
+  h.is = is ? is.ikon : '';
+  if (h.dead > 0 || h.stun > 0) { h.inp = I; return; }
+  if (!is) { bosta(h, I, dt); h.inp = I; return; }
+
+  if (is.arac) { // aleti al, işin yanına götür, tut
+    if (is.arac.holder !== h.id) {
+      yuru(h, I, is.yer[0] * 0.7, clamp(is.yer[2], ARKA + 1.0, 0.2), 0.3, dt, is.k + 'alet'); // aletin kasa içi tarafında durur
+      if (Math.hypot(h.P[3] - is.yer[0], h.P[5] - is.yer[2]) < 1.05) { is.arac.holder = h.id; is.arac.hand = 1; I.g = 1; }
+    } else { I.g = 1; yuru(h, I, is.hedef[0], is.hedef[1], is.yakin, dt, is.k); }
+  } else if (is.k === 'kenar') { // tahta al, kırık kenara çak
+    const k = is.kenar;
+    if (!h.tahta) { const d = yuru(h, I, TAHTA[0] + 0.35, TAHTA[2], 0.3, dt, 'tahta'); if (d < 0.8) I.u = (h.uTik = !h.uTik) ? 1 : 0; } // F'ye basıp bırakır: tahta alınır
+    else { const d = yuru(h, I, k.s * 1.0, (k.z0 + k.z1) / 2, 0.25, dt, 'kenar'); if (d < 0.7) I.u = 1; }
+  } else if (is.k === 'haydut') { // haydutun yanına git, levyeyle vur
+    const d = yuru(h, I, BOT.P[0], BOT.P[2], 0.45, dt, 'haydut');
+    if (d < 0.85) { h.vurT -= dt; if (h.vurT <= 0) { h.vurT = 0.5; h.vurNo++; } }
+    I.p = h.vurNo;
+  } else if (is.k === 'su') { // kabinde koltukların arasına git, F basılı
+    fromCab(RAD[0], RAD[2]); const x = tX, z = tZ;
+    yuru(h, I, x, z - 0.7, 0.3, dt, 'su');
+    if (Math.hypot(h.P[3] - x, h.P[5] - z) < 1.6) I.u = 1;
+  } else if (is.k === 'yemek') { // depodan meyve al, ye
+    const d = yuru(h, I, DEPO[0], DEPO[2] + 0.9, 0.3, dt, 'yemek');
+    if (d < 0.9) {
+      if (!h.elde) { if ((h.alT = (h.alT || 0) - dt) <= 0) { h.alT = 0.6; h.alNo++; } I.al = 'y' + h.alNo + ':' + (T.erzak.portakal > 0 ? 'portakal' : 'muz'); }
+      else I.u = (h.uTik = !h.uTik) ? 1 : 0;
+    }
+  }
+  h.inp = I;
+}
+
+// Hedefe yürür; takılırsa zıplar, uzun süre takılırsa hedefin yanına "ışınlanır" (yayında yardımcı boşa dönmesin).
+// Döndürdüğü: kalçanın hedefe yatay uzaklığı.
+function yuru(h, I, x, z, yakin, dt, ad) {
+  const dx = x - h.P[0], dz = z - h.P[2], d = Math.hypot(dx, dz) || 1e-6;
+  if (h.hedefAd !== ad) { h.hedefAd = ad; h.enYakin = 1e9; h.takilT = 0; }
+  if (d > yakin) { I.mx = dx / d; I.mz = dz / d; } else { I.mx = (dx / d) * 0.15; I.mz = (dz / d) * 0.15; } // varınca da hedefe döner
+  if (d <= yakin + 0.2 || d < h.enYakin - 0.12) { h.enYakin = Math.min(h.enYakin, d); h.takilT = 0; }
+  else h.takilT += dt;
+  if (h.takilT > 1.4) { I.j = h.takilT % 0.7 < 0.35 ? 1 : 0; I.mx += (-dz / d) * 0.6; I.mz += (dx / d) * 0.6; } // sandığa takıldı: zıpla, yana kay
+  if (h.takilT > 5) { const ux = x - (dx / d) * 0.7, uz = z - (dz / d) * 0.7; place(h, clamp(ux, -1.2, 1.2), 2.3, clamp(uz, ARKA + 0.7, 3.2)); h.takilT = 0; h.enYakin = 1e9; }
+  return d;
+}
+// İşi olmayan yardımcı kendi köşesinde bekler; görevdeyse (ama iş yoksa) sevinçten zıplar.
+const EVLER = [[0, -2.0], [0.9, -4.3], [-0.9, -4.3], [0, -6.3], [0.9, -6.3], [-0.9, -2.0]];
+function bosta(h, I, dt) {
+  const i = yardimcilar().indexOf(h), [x, z] = EVLER[i % EVLER.length];
+  yuru(h, I, x + Math.sin(T.t * 0.4 + h.ev * 6) * 0.25, z, 0.35, dt, 'ev');
+  if (h.gorevT > 0) I.j = (T.t + h.ev) % 1.3 < 0.2 ? 1 : 0;
+}

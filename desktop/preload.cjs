@@ -1,4 +1,4 @@
-// Oyun sayfasına Steam köprüsü: window.steam. Yalnız masaüstü sürümünde vardır.
+// Oyun sayfasına köprüler: window.steam ve window.tiktok. Yalnız masaüstü sürümünde vardır.
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('steam', {
@@ -10,4 +10,11 @@ contextBridge.exposeInMainWorld('steam', {
   gonder: (kime, metin) => ipcRenderer.send('steam:gonder', kime, metin),
   paket: (f) => ipcRenderer.on('steam:paket', (e, kimden, metin) => f(kimden, metin)),
   olay: (f) => ipcRenderer.on('steam:olay', (e, o) => f(o)),
+});
+
+// TikTok canlı yayın köprüsü: window.tiktok (bağlantıyı ana süreç kurar, desktop/tiktok.cjs)
+contextBridge.exposeInMainWorld('tiktok', {
+  baglan: (ad) => ipcRenderer.invoke('tiktok:baglan', ad),
+  kes: () => ipcRenderer.invoke('tiktok:kes'),
+  olay: (f) => ipcRenderer.on('tiktok:olay', (e, o) => f(o)),
 });

@@ -2,6 +2,17 @@
 
 Yeni kararlar en üste eklenir. Her kayıt: tarih, karar, neden.
 
+## 2026-12-14 — TikTok canlı yayın kipi (seyirci yardımcıları)
+- Yayıncı (oda sahibi) ayarlardan TikTok'a bağlanınca kasaya **seyirci yardımcıları** gelir: kasada toplam 4 kişi olacak kadar (tek başına yayında 4 yardımcı, her gerçek oyuncu için bir eksik, en az 1). Pembe kot, turkuaz tişört; başlarında "🎁 hediye at".
+- **Hediye:** atan seyircinin adı bir yardımcının başına yazılır; yardımcı görev süresince (25 sn + elmas × 3 sn, en çok 3 dk) kendiliğinden işe koşar. İş sırası: yangın (söndürücü), patlak lastik (hortum), hasar (matkap), kırık kenar (tahta), haydut (levye), hararet (radyatör), açlık (depodan meyve). Takılırsa zıplar, 5 sn takılı kalırsa işin yanına ışınlanır (yayında boşa dönmesin). Aynı seyirci yine atarsa süresi uzar. 99 elmas ve üstü ayrıca "süper yardım": lastikler, yangın, hasarın bir kısmı, yakıt, can.
+- **Kalp:** her kalp +%0,05 yakıt; 300 kalpte "kalp gücü" en acil sorunu giderir (önce yangın, sonra lastik, hasar, hararet; yoksa ekibe can ve tokluk). **Takip:** ekibe +10 can. **Paylaşım:** +%5 yakıt.
+- Yardımcılar puan almaz, bayılmaz, sıralamada ve oyuncu listesinde görünmez; oda doluluğunda sayılmaz.
+- Bağlantı iki yoldan: masaüstü sürümünde kullanıcı adıyla doğrudan (Electron ana süreci, `tiktok-live-connector` 2.x, MIT; imzalamayı Euler Stream'in ücretsiz sunucusu yapar), tarayıcıda (ve istenirse masaüstünde) yerel WebSocket köprüsüyle (TikFinity, `ws://localhost:21213`). Tarayıcı TikTok'a doğrudan bağlanamaz.
+- Ayarlarda yayın açmadan deneme düğmeleri (hediye, büyük hediye, 100 kalp, takip).
+- Değerler (`KALP_ESIK`, `KALP_YAKIT`, süreler, `BUYUK_HEDIYE`) `src/seyirci.js` başında; yayında oynanıp ayarlanacak.
+- Risk: TikTok'un resmî oyun API'si değil, gayriresmî bağlantı (TikFinity de böyle çalışıyor). TikTok yayın protokolünü değiştirirse kütüphane güncellenmeli.
+Neden: sahibi oyunu TikTok yayınında seyircinin hediye ve kalpleriyle oynanır hale getirmek istedi.
+
 ## 2026-11-16 — Tesisler yan yolda (cep)
 - Tesis artık ana yolun üstünde değil: sağa ayrılan 120 m'lik yan yol (cep, `cepGen`, genişlik `CEP` = 10 m; ±25 m'de tam, ±60 m'de sıfır). Düz yolda sağ bariyer cebin dışından dolanır, dağda yerleşimlerde sağ banket genişler. Satıcı yalnız kamyon cebin içinde durunca yanaşır; ana yolda durmak sayılmaz.
 - Düz yol tesisleri 520 / 1320 / 2020 m (polis noktaları ve yol ayrımlarıyla çakışmasın diye).
