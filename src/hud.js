@@ -20,16 +20,17 @@ const duman = Array.from({ length: 14 }, () => { const m = add(scene, SG, new TH
 function isimEtiketi(ad, renk) { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.font = '900 36px system-ui,Arial'; { const w = g.measureText(ad).width; if (w > 236) g.font = '900 ' + Math.floor((36 * 236) / w) + 'px system-ui,Arial'; } /* uzun ad sığsın */ g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 7; g.strokeStyle = '#000'; g.strokeText(ad, 128, 34); g.fillStyle = renk; g.fillText(ad, 128, 34);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, fog: false })); s.scale.set(1.5, 0.375, 1); s.renderOrder = 6; return s; }
 // başın üstündeki yazı: haydut, seyirci yardımcısı (hediye atanın adı ve yaptığı iş) ya da oyuncunun adı
-const etiketYazi = (p) => (p.bt ? L('haydutAd') : p.yd ? (p.n ? '🎁 ' + p.n + (p.is ? ' ' + p.is : '') : L('seyirciBos')) : p.n);
+const etiketYazi = (p) => (p.bt ? (p.n && p.n !== 'HAYDUT' ? '🥷 ' + p.n : L('haydutAd')) : p.yd ? (p.n ? '🎁 ' + p.n + (p.is ? ' ' + p.is : '') : '') : p.n);
 const etiketRenk = (p) => (p.bt ? '#ff5a5f' : p.yd ? (p.n ? '#ff5c8a' : '#8fe9ff') : '#' + COL[p.c % 4].toString(16).padStart(6, '0'));
 // TikTok yayın kipi: kalp sayacı, görevdeki yardımcılar ve son hediyeler (sol ortada)
 let ttIz = '';
 function ttCiz(V) {
   const t = V.T.tt, el = $('tt');
   if (!t || V.T.s === 'lobby') { if (ttIz) { ttIz = ''; el.style.display = 'none'; } return; }
-  const [kalp, esik, akis] = t, yd = V.p.filter((p) => p.yd && p.n);
+  const [kalp, esik, akis, gul = 0, sez = 0] = t, yd = V.p.filter((p) => p.yd && p.n);
   const kac = (s) => String(s).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';'); // seyirci adları HTML olarak yorumlanmasın
-  let h = `<div class="kalp">${L('ttKalp', kalp, esik)}<i><b style="width:${Math.min(100, (kalp / esik) * 100).toFixed(1)}%"></b></i></div>`;
+  let h = `<div class="rehber"><div>${L('ttRehberGul')}</div><div>${L('ttRehberGulYangin', gul, 10)}<i><b style="width:${Math.min(100, gul * 10)}%"></b></i></div><div>${L('ttRehberTakip')}</div><div>${L('ttRehberPaylas')}</div><div>${L('ttRehberHediye')}</div><div>${L('ttRehberOzel')}</div><div>${L('ttRehberKurtar')}</div><div>${L('ttRehberSez')}</div><div>${L('ttRehberAtes')}</div></div><div class="kalp">${L('ttKalp', kalp, esik)}<i><b style="width:${Math.min(100, (kalp / esik) * 100).toFixed(1)}%"></b></i></div>`;
+  if (sez) h += `<div class="ak">${L('ttSezDurum', kac(sez[0]), sez[1], sez[2].map(kac).join(', '), sez[3])}</div>`;
   for (const p of yd) h += `<div class="yd">🎁 ${kac(p.n)} ${p.is || ''} <small>${p.gs} ${L('sn')}</small></div>`;
   for (const [tur, nick, metin] of akis) h += `<div class="ak">${tur === 'h' ? '🎁 ' + kac(nick) + ': ' + kac(metin) : tur === 't' ? L('ttAkisTakip', kac(nick)) : L('ttAkisPaylasim', kac(nick))}</div>`;
   if (h !== ttIz) { ttIz = h; el.innerHTML = h; el.style.display = 'block'; }

@@ -14,8 +14,8 @@ function sade(d) {
   const sayi = (v) => (v === undefined || v === null ? undefined : Number(v));
   return {
     uniqueId: u.uniqueId, nickname: u.nickname,
-    giftName: g.giftName || x.name || d.giftName, diamondCount: sayi(g.diamondCount ?? x.diamond_count ?? d.diamondCount), giftType: sayi(g.giftType ?? d.giftType),
-    repeatCount: sayi(d.repeatCount), repeatEnd: d.repeatEnd === undefined ? undefined : !!d.repeatEnd, likeCount: sayi(d.likeCount),
+    giftId: sayi(d.giftId), giftName: g.giftName || x.name || d.giftName, diamondCount: sayi(g.diamondCount ?? x.diamond_count ?? d.diamondCount), giftType: sayi(g.giftType ?? d.giftType),
+    repeatCount: sayi(d.repeatCount), repeatEnd: d.repeatEnd === undefined ? undefined : !!d.repeatEnd, likeCount: sayi(d.likeCount), comment: typeof d.comment === 'string' ? d.comment.slice(0, 200) : undefined,
   };
 }
 
@@ -31,7 +31,7 @@ async function baglan(ad) {
   try { kutuphane = await import('tiktok-live-connector'); } catch (e) { console.log('TikTok kütüphanesi yok:', e && e.message); return { ok: false, hata: 'kutuphane' }; }
   const { TikTokLiveConnection } = kutuphane;
   const c = new TikTokLiveConnection(ad, { enableExtendedGiftInfo: true, processInitialData: false, ...(process.env.ROADHOGS_EULER_KEY ? { apiKey: process.env.ROADHOGS_EULER_KEY } : {}) });
-  for (const t of ['gift', 'like', 'follow', 'share']) c.on(t, (d) => { if (baglanti === c) gonder({ t, d: sade(d) }); });
+  for (const t of ['gift', 'like', 'follow', 'share', 'chat']) c.on(t, (d) => { if (baglanti === c) gonder({ t, d: sade(d) }); });
   c.on('disconnected', () => { if (baglanti === c) { baglanti = null; gonder({ t: 'durum', durum: 'hata', hata: 'koptu' }); } });
   c.on('streamEnd', () => { if (baglanti === c) { baglanti = null; gonder({ t: 'durum', durum: 'kapali' }); } });
   c.on('error', (e) => console.log('TikTok hata:', e && (e.message || e.info)));

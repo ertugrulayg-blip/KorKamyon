@@ -2,10 +2,22 @@
 
 Yeni kararlar en üste eklenir. Her kayıt: tarih, karar, neden.
 
+## 2026-12-14 — TikTok: bela hediyeleri, yorum komutları, haydut zayıfladı
+- Bela hediyeleri (yardımcı vermez, başa iş açar): 🍦 Ice Cream Cone → yangın, 🍩 Doughnut → polis (dağ yolunda yok), 🤝 GG → haydut (haydutun başında gönderenin adı). Kurtarış: 🫰 Finger Heart → polis, haydut ve yangın birden gider. Olay zaten varsa yeni bela eklenmez. Tablo `OZEL` (`src/seyirci.js`): hediye adları/kimlikleri oradan değişir, ekrandaki rehber metni `dil.js` `ttRehberOzel`.
+- Yorum komutları: "şezlong" yazanın adı boştaki bir yardımcıya yazılır, yardımcı şezlonga uzanır (20 sn); şezlong doluysa sonradan yazanlar sırada bekler (en çok 10, ekranda sıra görünür). Şezlongdan sarsıntıyla uçan sırasını kaybeder. "ateş" yazanın adıyla boştaki bir yardımcı yangına koşar (yangın varsa, aynı anda bir kişi).
+- Haydut zayıfladı: darbesi 18 → 6 can, 1,6 sn yerine 2,8 sn'de bir vurur, daha az savurur ve kısa sersemletir. Oyuncular haydutu 3 yerine 2 vuruşta kovar.
+Neden: sahibi bazı hediyelerin bela (yangın, polis, haydut), bazılarının kurtarış olmasını, yorumla şezlong ve yangın söndürmeyi istedi; haydutun çok sert vurduğunu söyledi.
+
+## 2026-12-14 — TikTok: gül, takip ve paylaşımın işleri; ekranda hediye rehberi
+- Boştaki yardımcıların başında yazı yok (eskiden "🎁 hediye at"). Yerine ekranın solunda seyirci için rehber: 🌹 1 gül = +%5 benzin · 🌹 10 gül = yangın söner (sayaçla) · ➕ takip = polisten kaçış · 🔁 paylaş = tamir · 🎁 her hediye = adın kasadaki işçiye yazılır.
+- Gül (TikTok hediye kimliği 5655 ya da adı Rose/Gül): her gül +%5 benzin; güller 10'a kadar birikir, yangın çıkınca 10 gül onu hemen söndürür (yangın yoksa "hazır" bekler). Güller de yardımcıya ad yazdırır.
+- Takip: polis kovalıyorsa polis geri çekilir; polis yoksa ekibe +10 can. Paylaşım: en hasarlı yer 25 onarılır; hasar yoksa kırık kenar onarılır.
+Neden: sahibi gülün benzin doldurmasını, belli sayıda gülün yangını söndürmesini, takibin polisten kaçırmasını, paylaşımın tamir etmesini istedi.
+
 ## 2026-12-14 — TikTok canlı yayın kipi (seyirci yardımcıları)
 - Yayıncı (oda sahibi) ayarlardan TikTok'a bağlanınca kasaya **seyirci yardımcıları** gelir: kasada toplam 4 kişi olacak kadar (tek başına yayında 4 yardımcı, her gerçek oyuncu için bir eksik, en az 1). Pembe kot, turkuaz tişört; başlarında "🎁 hediye at".
 - **Hediye:** atan seyircinin adı bir yardımcının başına yazılır; yardımcı görev süresince (25 sn + elmas × 3 sn, en çok 3 dk) kendiliğinden işe koşar. İş sırası: yangın (söndürücü), patlak lastik (hortum), hasar (matkap), kırık kenar (tahta), haydut (levye), hararet (radyatör), açlık (depodan meyve). Takılırsa zıplar, 5 sn takılı kalırsa işin yanına ışınlanır (yayında boşa dönmesin). Aynı seyirci yine atarsa süresi uzar. 99 elmas ve üstü ayrıca "süper yardım": lastikler, yangın, hasarın bir kısmı, yakıt, can.
-- **Kalp:** her kalp +%0,05 yakıt; 300 kalpte "kalp gücü" en acil sorunu giderir (önce yangın, sonra lastik, hasar, hararet; yoksa ekibe can ve tokluk). **Takip:** ekibe +10 can. **Paylaşım:** +%5 yakıt.
+- **Kalp:** her kalp +%0,05 yakıt; 300 kalpte "kalp gücü" en acil sorunu giderir (önce yangın, sonra lastik, hasar, hararet; yoksa ekibe can ve tokluk). **Takip:** ekibe +10 can. **Paylaşım:** +%5 yakıt. (14.12 sonra değişti: bkz. üstteki kayıt)
 - Yardımcılar puan almaz, bayılmaz, sıralamada ve oyuncu listesinde görünmez; oda doluluğunda sayılmaz.
 - Bağlantı iki yoldan: masaüstü sürümünde kullanıcı adıyla doğrudan (Electron ana süreci, `tiktok-live-connector` 2.x, MIT; imzalamayı Euler Stream'in ücretsiz sunucusu yapar), tarayıcıda (ve istenirse masaüstünde) yerel WebSocket köprüsüyle (TikFinity, `ws://localhost:21213`). Tarayıcı TikTok'a doğrudan bağlanamaz.
 - Ayarlarda yayın açmadan deneme düğmeleri (hediye, büyük hediye, 100 kalp, takip).
@@ -151,4 +163,4 @@ Her değişiklik dalda yapılır, duman testi geçer, sahibin onayıyla `main`'e
 ## Yeni karakter ve levye (2026-11)
 - Tüm karakterler sahibinin Meshy'de ürettiği tombul motorcu. Eski modeller (trucker, mavi, sarı, yeşil, haydut) silindi, git geçmişinde.
 - Oyuncu rengi kot pantolonda; haydut kara kot + kırmızı tişört, barmen kahverengi pantolon.
-- Şaplak yerine levye: herkesin sağ elinde, darbe 10 can (haydut 18). Darbede kan sıçrar, yerde leke kalır; ayarlardan kapatılabilir (mağaza yaş sınıfı için).
+- Şaplak yerine levye: herkesin sağ elinde, darbe 10 can (haydut 18; 14.12'de 6'ya indi). Darbede kan sıçrar, yerde leke kalır; ayarlardan kapatılabilir (mağaza yaş sınıfı için).

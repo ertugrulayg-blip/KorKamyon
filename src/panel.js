@@ -58,7 +58,7 @@ function tiktokPaneli() {
   b.textContent = L(bagli ? 'ttKes' : 'ttBaglan'); b.onclick = () => (bagli ? kes() : baglan(g.value));
   const d = document.createElement('div'); d.className = 'ttdurum ' + TT.durum; d.textContent = L('tt_' + TT.durum) + (TT.durum === 'hata' ? ' — ' + (L('tth_' + TT.hata) ?? TT.hata) : ''); el.appendChild(d);
   const k = document.createElement('div'); k.className = 'kay'; k.innerHTML = `<span>${L('ttDeneme')}</span><div class="kip"></div>`; el.appendChild(k);
-  for (const t of ['hediye', 'buyuk', 'kalp', 'takip']) { const x = document.createElement('button'); x.textContent = L('ttd_' + t); x.onclick = () => deneme(t); k.lastChild.appendChild(x); }
+  for (const t of ['hediye', 'buyuk', 'kalp', 'takip', 'paylas', 'sezlong', 'ates']) { const x = document.createElement('button'); x.textContent = L('ttd_' + t); x.onclick = () => deneme(t); k.lastChild.appendChild(x); }
   const n = document.createElement('div'); n.className = 'not'; n.innerHTML = L(masaustu() ? 'ttNotMasa' : 'ttNotWeb'); el.appendChild(n);
 }
 

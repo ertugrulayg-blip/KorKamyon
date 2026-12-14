@@ -57,9 +57,12 @@ Durum işaretleri: ✅ bitti · 🔨 sürüyor · ⬜ sırada · 🙋 proje sahi
 ## TikTok canlı yayın (14.12)
 - ✅ Seyirci yardımcıları: hediye atanın adı kasadaki yardımcıya yazılır, yardımcı kendiliğinden işe koşar (yangın, lastik, hasar, kenar, haydut, hararet, açlık)
 - ✅ Kalpler yakıt doldurur; kalp gücü (300 kalp) yangını söndürür; takip ve paylaşım küçük ödüller; büyük hediye süper yardım
+- ✅ Gül benzin doldurur, 10 gül yangını söndürür; takip polisten kaçırır; paylaşım tamir eder; ekranda seyirci için hediye rehberi
+- ✅ Bela hediyeleri (dondurma → yangın, donut → polis, GG → haydut), kurtarış (parmak kalp); yorumla şezlong (sıralı) ve yangın söndürme
+- ✅ TikTok profil resmi (`marketing/tiktok/profil.png`)
 - ✅ Bağlantı: masaüstünde kullanıcı adıyla doğrudan, tarayıcıda TikFinity köprüsüyle; ayarlarda deneme düğmeleri
 - 🙋 Gerçek bir canlı yayında deneme (masaüstü sürümü + kullanıcı adı); kalp ve süre değerlerini yayına göre ayarlamak
-- ⬜ Sohbet komutları (ör. "!korna"), hediye türüne göre farklı işler, yayın ekranı için sade arayüz
+- ⬜ Daha çok sohbet komutu, yayın ekranı için sade arayüz
 
 ## 3. Steam hesabı ve mağaza sayfası
 - 🙋 Steamworks hesabı, vergi formu (W-8BEN tamamlandı), banka bilgisi, kayıt ücreti — KYC belge doğrulaması sürüyor (13.11)
