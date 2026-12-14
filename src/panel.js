@@ -59,6 +59,11 @@ function tiktokPaneli() {
   const d = document.createElement('div'); d.className = 'ttdurum ' + TT.durum; d.textContent = L('tt_' + TT.durum) + (TT.durum === 'hata' ? ' — ' + (L('tth_' + TT.hata) ?? TT.hata) : ''); el.appendChild(d);
   const k = document.createElement('div'); k.className = 'kay'; k.innerHTML = `<span>${L('ttDeneme')}</span><div class="kip"></div>`; el.appendChild(k);
   for (const t of ['hediye', 'buyuk', 'kalp', 'takip', 'paylas', 'sezlong', 'ates']) { const x = document.createElement('button'); x.textContent = L('ttd_' + t); x.onclick = () => deneme(t); k.lastChild.appendChild(x); }
+  // masaüstünde pencere yönü: TikTok dikey yayını için 9:16
+  if (masaustu() && typeof window.tiktok.pencere === 'function') {
+    const p = document.createElement('div'); p.className = 'kay'; p.innerHTML = `<span>${L('ttPencere')}</span><div class="kip"></div>`; el.appendChild(p);
+    for (const dikey of [true, false]) { const x = document.createElement('button'); x.textContent = L(dikey ? 'ttDikey' : 'ttYatay'); x.onclick = () => window.tiktok.pencere(dikey); p.lastChild.appendChild(x); }
+  }
   const n = document.createElement('div'); n.className = 'not'; n.innerHTML = L(masaustu() ? 'ttNotMasa' : 'ttNotWeb'); el.appendChild(n);
 }
 

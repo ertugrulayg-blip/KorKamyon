@@ -2,6 +2,13 @@
 
 Yeni kararlar en üste eklenir. Her kayıt: tarih, karar, neden.
 
+## 2026-12-14 — TikTok yayını dikey; soldaki rehber yerine anlık uyarılar
+- Yayın dikey (telefon, 9:16) düşünülerek düzenlendi. Masaüstünde Ayarlar → TikTok → Pencere: Dikey, pencereyi ekran yüksekliğinde 9:16 yapar (TikTok Live Studio pencereyi yakalar); Yatay eski boyuta döner.
+- Soldaki sürekli rehber, görevdeki yardımcı listesi ve hediye akışı kalktı (adlar zaten yardımcıların başında). Yerine sorun çıkınca üst ortada yanıp sönen uyarı, en çok 2 tane: 🔥 yangın → 10 gül (sayaçla) ya da yoruma "ateş" · 🚓 polis → takip et · 🥷 haydut → parmak kalp · 🛞 lastik → hediye ya da beğen · ⛽ benzin %50 altı → beğen, gül · 🔧 arıza → paylaş · 🌡 ısınma → beğen · 🪵 kırık kenar → paylaş.
+- Sorun yokken tek satırlık ipucu 7 sn'de bir değişir (hediye, gül, şezlong, bela hediyeleri, kurtarış, takip/paylaş). Şezlong sırası tek satır.
+- Yayın sürerken (`body.yayin`) tuş yardımı ve görev listesi gizlenir, üst düğmeler sol alta küçülür (TikTok'un üst çubuğu ve yorumları altında kalır), oyun mesajları ortaya iner.
+Neden: sahibi yayının telefonda dikey izleneceğini, soldaki yazıların çok fazla olduğunu, sorun çıkınca "şunu yap" yazmasını istedi.
+
 ## 2026-12-14 — TikTok: bela hediyeleri, yorum komutları, haydut zayıfladı
 - Bela hediyeleri (yardımcı vermez, başa iş açar): 🍦 Ice Cream Cone → yangın, 🍩 Doughnut → polis (dağ yolunda yok), 🤝 GG → haydut (haydutun başında gönderenin adı). Kurtarış: 🫰 Finger Heart → polis, haydut ve yangın birden gider. Olay zaten varsa yeni bela eklenmez. Tablo `OZEL` (`src/seyirci.js`): hediye adları/kimlikleri oradan değişir, ekrandaki rehber metni `dil.js` `ttRehberOzel`.
 - Yorum komutları: "şezlong" yazanın adı boştaki bir yardımcıya yazılır, yardımcı şezlonga uzanır (20 sn); şezlong doluysa sonradan yazanlar sırada bekler (en çok 10, ekranda sıra görünür). Şezlongdan sarsıntıyla uçan sırasını kaybeder. "ateş" yazanın adıyla boştaki bir yardımcı yangına koşar (yangın varsa, aynı anda bir kişi).

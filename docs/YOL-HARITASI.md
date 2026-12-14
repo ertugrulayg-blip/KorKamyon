@@ -59,10 +59,11 @@ Durum işaretleri: ✅ bitti · 🔨 sürüyor · ⬜ sırada · 🙋 proje sahi
 - ✅ Kalpler yakıt doldurur; kalp gücü (300 kalp) yangını söndürür; takip ve paylaşım küçük ödüller; büyük hediye süper yardım
 - ✅ Gül benzin doldurur, 10 gül yangını söndürür; takip polisten kaçırır; paylaşım tamir eder; ekranda seyirci için hediye rehberi
 - ✅ Bela hediyeleri (dondurma → yangın, donut → polis, GG → haydut), kurtarış (parmak kalp); yorumla şezlong (sıralı) ve yangın söndürme
+- ✅ Dikey (telefon) yayın düzeni: sorun çıkınca üst ortada "şunu yap" uyarısı (yangın, polis, haydut, lastik, benzin, arıza, ısı, kenar); soldaki rehber kalktı; masaüstünde Dikey pencere düğmesi
 - ✅ TikTok profil resmi (`marketing/tiktok/profil.png`)
 - ✅ Bağlantı: masaüstünde kullanıcı adıyla doğrudan, tarayıcıda TikFinity köprüsüyle; ayarlarda deneme düğmeleri
 - 🙋 Gerçek bir canlı yayında deneme (masaüstü sürümü + kullanıcı adı); kalp ve süre değerlerini yayına göre ayarlamak
-- ⬜ Daha çok sohbet komutu, yayın ekranı için sade arayüz
+- ⬜ Daha çok sohbet komutu
 
 ## 3. Steam hesabı ve mağaza sayfası
 - 🙋 Steamworks hesabı, vergi formu (W-8BEN tamamlandı), banka bilgisi, kayıt ücreti — KYC belge doğrulaması sürüyor (13.11)
