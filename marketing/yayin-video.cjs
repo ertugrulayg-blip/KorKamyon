@@ -53,7 +53,7 @@ function sesSuresi(dosya) { // ffmpeg -i çıktısındaki süre (sn)
   const b = await chromium.launch({ headless: false, args: ['--window-position=-2400,0'] }); // başlıklı: ekran kartıyla çizer (yazılım GL çok yavaş)
   try {
     const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, locale: 'tr-TR' });
-    await ctx.addInitScript(() => { localStorage.setItem('kk-dil', 'tr'); localStorage.setItem('kk-tuslar', '1'); localStorage.setItem('kk-kan', '0'); if (window.speechSynthesis) speechSynthesis.speak = () => {}; });
+    await ctx.addInitScript(() => { localStorage.setItem('kk-dil', 'tr'); localStorage.setItem('kk-tuslar', '1'); if (window.speechSynthesis) speechSynthesis.speak = () => {}; });
     const logo = fs.readFileSync(path.join(__dirname, 'steam', 'library_logo.png')).toString('base64');
 
     const p = await ctx.newPage(); p.on('pageerror', (e) => console.log('hata', e.message));

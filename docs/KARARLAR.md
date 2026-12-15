@@ -183,4 +183,4 @@ Neden: sahibi "o yayıncının gizli kapısı" dedi; seyirci olayları kumandada
 ## Yeni karakter ve levye (2026-11)
 - Tüm karakterler sahibinin Meshy'de ürettiği tombul motorcu. Eski modeller (trucker, mavi, sarı, yeşil, haydut) silindi, git geçmişinde.
 - Oyuncu rengi kot pantolonda; haydut kara kot + kırmızı tişört, barmen kahverengi pantolon.
-- Şaplak yerine levye: herkesin sağ elinde, darbe 10 can (haydut 18; 14.12'de 6'ya indi). Darbede kan sıçrar, yerde leke kalır; ayarlardan kapatılabilir (mağaza yaş sınıfı için).
+- Şaplak yerine levye: herkesin sağ elinde, darbe 10 can (haydut 18; 14.12'de 6'ya indi). Darbede kan sıçrıyordu; 2026-12-15'te sahibinin isteğiyle tamamen kaldırıldı (ayar da yok).

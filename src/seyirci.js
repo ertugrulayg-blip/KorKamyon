@@ -99,7 +99,7 @@ export function takip(nick) {
   // takip: en acil bela anında biter (yangın, haydut, polis); bela yoksa ekibe can
   if (FIRE.on) { yanginBitir(); say('ttTakipYangin', nick); return; }
   if (haydutVar()) { haydutKov(); say('ttTakipHaydut', nick); return; }
-  if (polisVar()) { polisKov(); say('ttTakipPolis', nick); return; }
+  if (polisVar()) { if (polisAvcisi(nick)) say('ttTakipPolisAtla', nick); else { polisKov(); say('ttTakipPolis', nick); } return; }
   for (const p of gercekler()) p.can = Math.min(100, p.can + 10);
   say('ttTakip', nick);
 }
@@ -132,7 +132,10 @@ const BELA_KELIME = { // kucuk() biçiminde: ı → i
 };
 const belaOlur = (is) => (is === 'yangin' ? !FIRE.on : is === 'polis' ? !HARITA && PC.st === 0 : !BOT); // dağ yolunda polis yok
 const sezSira = []; let sezde = null; // sezde: { h (yardımcı), nick, t (kalan sn), yatti }
-const bosYardimci = () => yardimcilar().find((q) => !q.name && !(sezde && sezde.h === q));
+// Kasada yalnız görevdeki (adı yazılı) yardımcılar durur: hediye gelince yenisi eklenir, görevi bitince kasadan kalkar.
+// En çok kapasite() kadar: tek başına yayın yapan şoförün arkasında 4, her gerçek oyuncu için bir eksik.
+const kapasite = () => (T.tt.on && T.state !== 'lobby' ? Math.max(1, KASADA + 1 - gercekler().length) : 0);
+const bosYardimci = () => yardimcilar().find((q) => !q.name && !(sezde && sezde.h === q)) || (yardimcilar().length < kapasite() ? yardimciEkle() : null);
 export function yorum(nick, metin) {
   yayinKipi(true); nick = temizAd(nick);
   const k = kelimeler(metin);
@@ -195,13 +198,15 @@ function superYardim(nick) {
 }
 
 // Hediye atanın adı bir yardımcıya yazılır. Aynı seyirci yine atarsa süresi uzar; boş yardımcı yoksa süresi en az kalan devredilir.
-function gorevVer(nick, sure) {
-  const Y = yardimcilar(); if (!Y.length) { bekleyen.push([nick, sure]); return; }
-  const h = Y.find((q) => q.name === nick) || Y.find((q) => !q.name) || Y.filter((q) => !sezde || q !== sezde.h).sort((a, b) => a.gorevT - b.gorevT)[0] || Y[0];
+function gorevVer(nick, sure, soyle = true) {
+  if (!kapasite()) { bekleyen.push([nick, sure]); return; }
+  const Y = yardimcilar();
+  const h = Y.find((q) => q.name === nick) || bosYardimci() || Y.filter((q) => !sezde || q !== sezde.h).sort((a, b) => a.gorevT - b.gorevT)[0] || Y[0];
+  if (!h) { bekleyen.push([nick, sure]); return; }
   if (sezde && sezde.h === h) sezBitir(false); // şezlongdaki yardımcı hediyeyle işe döner
   const ek = h.name === nick ? h.gorevT : 0;
   h.name = nick; h.gorevT = Math.min(SURE_UST, ek + sure); h.hedefAd = '';
-  say('ttYardimci', nick);
+  if (soyle) say('ttYardimci', nick);
 }
 
 // ---------- yardımcıların kasaya eklenmesi ve çıkarılması ----------
@@ -228,13 +233,13 @@ export function stepSeyirci(dt) {
   if (!haydutVar()) tt.bela[2] = '';
   if (FIRE.on && tt.gul >= GUL_YANGIN && T.state === 'run') { yanginBitir(); tt.gul = 0; say('ttGulYangin'); } // biriken güller yangını söndürür
   tt.akis = tt.akis.filter((a) => a[3] > 0);
-  // kasada toplam KASADA kişi olsun: tek başına yayın yapan şoförün arkasında 4 yardımcı, her gerçek oyuncu için bir eksik
-  const ister = tt.on && T.state !== 'lobby' ? Math.max(1, KASADA + 1 - gercekler().length) : 0;
+  // görevi biten (adı silinen) yardımcı kasadan kalkar; kapasite düşerse (yeni oyuncu geldi) görevi en az kalan gider
+  const ust = kapasite();
+  for (const h of yardimcilar()) if (!h.name && !(sezde && sezde.h === h)) cikar(h);
   let Y = yardimcilar();
-  while (Y.length < ister) { yardimciEkle(); Y = yardimcilar(); }
-  while (Y.length > ister) { cikar(Y.find((q) => !q.name) || Y[Y.length - 1]); Y = yardimcilar(); }
+  while (Y.length > ust) { const h = Y.slice().sort((a, b) => a.gorevT - b.gorevT)[0]; if (sezde && sezde.h === h) sezde = null; cikar(h); Y = yardimcilar(); }
   if (T.state !== 'run') { for (const h of Y) h.inp = {}; return; }
-  while (bekleyen.length && Y.some((q) => !q.name)) { const [n, s] = bekleyen.shift(); gorevVer(n, s); }
+  while (bekleyen.length && Y.length < ust) { const [n, s] = bekleyen.shift(); gorevVer(n, s); Y = yardimcilar(); }
   sezAdim(dt, Y);
   const alinan = new Map(); // bu adımda yardımcıların üstlendiği aletler ve işler (kaç kişi)
   for (const h of Y) yonet(h, dt, alinan);
@@ -261,6 +266,7 @@ function yonet(h, dt, alinan) {
   const I = {};
   h.can = 100; // yardımcılar bayılmaz
   if (sezde && sezde.h === h) { sezYonet(h, I, dt); h.inp = I; return; }
+  if (h.polisAv) { if (polisAdim(h, I, dt)) { h.inp = I; return; } }
   if (h.gorevT > 0) { h.gorevT -= dt; if (h.gorevT <= 0) { h.gorevT = 0; say('ttGorevBitti', h.name); h.name = ''; } }
   let is = null;
   if (h.gorevT > 0 && h.dead <= 0) for (const c of isler(h)) { // her aleti bir yardımcı alır; haydutu en çok iki yardımcı döver
@@ -311,6 +317,46 @@ function yuru(h, I, x, z, yakin, dt, ad) {
   if (h.takilT > 5) { const ux = x - (dx / d) * 0.7, uz = z - (dz / d) * 0.7; place(h, clamp(ux, -1.2, 1.2), 2.3, clamp(uz, ARKA + 0.7, 3.2)); h.takilT = 0; h.enYakin = 1e9; }
   return d;
 }
+// ---------- takip edenin polis avı ----------
+// Polis kovalarken takip eden seyirci kasanın arka ucuna koşar, polis arabasının tavanına atlar ve tavanda kaldıkça zıplar:
+// tavanda durmak ve her iniş polisi yıpratır (sim.js stepPolice). Yere düşerse vazgeçer; polis pes edince kasaya döner.
+const POLIS_GOREV = 45; // takip edenin görev süresi (sn); polis bitince olağan işlerine geçer
+const POLIS_EN_GERI = -14.5; // araba bundan geride kalınca zıplamaz, bekler (oyuncu -16'nın gerisinde düşmüş sayılır)
+function polisAvcisi(nick) {
+  gorevVer(nick, POLIS_GOREV, false);
+  const h = yardimcilar().find((q) => q.name === nick);
+  if (!h) return false;
+  Object.assign(h, { polisAv: true, polisUcus: 0, yerT: 0 });
+  return true;
+}
+// true: bu adımı polis avı yönetti; false: av bitti, yardımcı olağan işine döner
+function polisAdim(h, I, dt) {
+  const P = h.P, kasada = P[2] > ARKA - 0.2 && P[1] > 1.5;
+  if (!polisVar()) { // polis gitti: arabadaysa kasaya geri sıçrar
+    h.polisAv = false; h.polisUcus = 0;
+    if (!kasada && h.dead <= 0) place(h, clamp(P[0], -1, 1), 2.4, ARKA + 0.9);
+    return false;
+  }
+  if (h.dead > 0 || (!kasada && !h.onPol && h.polisUcus <= 0 && P[1] < 1.2)) { h.polisAv = false; return false; } // yere düştü: vazgeçer
+  if (kasada && h.polisUcus <= 0) { // arka uca koş, polis yakındaysa atla
+    const d = yuru(h, I, clamp(PC.x, -1, 1), ARKA + 0.35, 0.3, dt, 'polis');
+    if (d < 0.5 && PC.st === 2 && PC.slip <= 0 && PC.z > POLIS_EN_GERI && h.gndT > 0 && !h.lj) { I.j = 1; I.mx = 0; I.mz = -1; h.polisUcus = 1.1; }
+    return true;
+  }
+  if (h.polisUcus > 0) { // havada: tavanın ortasına doğru süzülür (ıskalamasın)
+    h.polisUcus -= dt; I.mz = -1;
+    const k = Math.min(1, dt * 5), dx = (PC.x - P[0]) * k, dz = (PC.z - P[2]) * k;
+    for (let i = 0; i < 21; i += 3) { P[i] += dx; h.Q[i] += dx; P[i + 2] += dz; h.Q[i + 2] += dz; }
+    if (h.onPol) { h.polisUcus = 0; h.yerT = 0; }
+    return true;
+  }
+  // tavanda: ortada dur, araba çok geride değilse indikçe yine zıpla
+  yuru(h, I, PC.x, PC.z, 0.3, dt, 'polisTavan');
+  h.yerT = h.onPol ? h.yerT + dt : 0;
+  if (h.onPol && h.yerT > 0.25 && PC.z > POLIS_EN_GERI && !h.lj) I.j = 1;
+  return true;
+}
+
 // İşi olmayan yardımcı kendi köşesinde sakince bekler (eskiden zıplıyordu: kasada sürekli titreşim gibi görünüyordu).
 const EVLER = [[0, -2.0], [0.9, -4.3], [-0.9, -4.3], [0, -6.3], [0.9, -6.3], [-0.9, -2.0]];
 function bosta(h, I, dt) {

@@ -89,22 +89,6 @@ function levyeTak(r) {
   g.position.copy(e.parmak).multiplyScalar((e.uzun / (r.s || 1)) * 0.75).addScaledVector(e.avuc, 0.03);
   el.add(g); r.levye = g;
 }
-// Kan: sıçrayan damlalar (yer çekimiyle) ve düştükleri yerde solan lekeler.
-const KAN_M = new THREE.MeshLambertMaterial({ color: 0xa3121b }), damla = [], leke = [];
-for (let i = 0; i < 48; i++) { const m = add(scene, BG, KAN_M, 0, -50, 0, 0.05, 0.05, 0.05); m.visible = false; damla.push({ m, v: new THREE.Vector3(), t: 9 }); }
-for (let i = 0; i < 16; i++) { const m = add(scene, new THREE.CircleGeometry(0.16, 10), new THREE.MeshBasicMaterial({ color: 0x8a0f17, transparent: true, depthWrite: false }), 0, -50, 0); m.rotation.x = -Math.PI / 2; m.visible = false; leke.push({ m, t: 99 }); }
-let kanSon = 0, damlaI = 0, lekeI = 0;
-function kanCiz(kn, dt) {
-  for (const k of kn || []) {
-    if (k[0] <= kanSon) continue; kanSon = k[0];
-    if (!ui.kan) continue;
-    for (let i = 0; i < 12; i++) { const d = damla[damlaI++ % damla.length]; d.t = 0; d.yer = k[6]; d.m.position.set(k[1], k[2], k[3]); d.m.visible = true;
-      d.v.set(k[4] * 1.8 + (Math.random() - 0.5) * 2.2, 1.2 + Math.random() * 2.2, k[5] * 1.8 + (Math.random() - 0.5) * 2.2); d.m.scale.setScalar(0.05 * (0.5 + Math.random() * 0.9)); }
-    const l = leke[lekeI++ % leke.length]; l.t = 0; l.m.position.set(k[1] + k[4] * 0.3, k[6] + 0.015, k[3] + k[5] * 0.3); l.m.scale.setScalar(0.7 + Math.random() * 0.6); l.m.rotation.z = Math.random() * 6; l.m.visible = true;
-  }
-  for (const d of damla) { if (!d.m.visible) continue; d.t += dt; d.v.y -= 14 * dt; d.m.position.addScaledVector(d.v, dt); if (d.m.position.y < d.yer || d.t > 1.2) d.m.visible = false; }
-  for (const l of leke) { if (!l.m.visible) continue; l.t += dt; l.m.material.opacity = 0.85 * Math.min(1, (9 - l.t) / 2); if (l.t < 0.25) l.m.scale.multiplyScalar(1 + dt * 2); if (l.t > 9) l.m.visible = false; } // leke yayılır, 7 sn sonra solar
-}
 // Kamera ile bakılan nokta arasındaki çizgi zeminin (kaya, yamaç) altına giriyorsa kamera yükseltilir.
 const ZK = new THREE.Vector3(), ZH = new THREE.Vector3();
 function zeminUstu(kam, hedef) {
@@ -438,7 +422,7 @@ export function draw(V, dt) {
     // F tuşunun çevresinde dolan halka: basılı tutulan işin ilerlemesi
     const el = $('eylem'), metin = ey ? `<kbd class="${dol >= 0 ? 'halka' : ''}">${TOUCH ? L(tus === 'E' ? 'b_otur' : 'b_kullan') : tus}</kbd>${ey}` : ''; if (el.dataset.m !== metin) { el.dataset.m = metin; el.innerHTML = metin; el.style.display = ey ? 'block' : 'none'; }
     if (ey && dol >= 0) el.firstChild.style.setProperty('--p', Math.round(Math.min(1, dol) * 100) + '%'); }
-  kanCiz(t.kn, dt); if (EZ.acik && t.s !== 'run') erzakKapat();
+  if (EZ.acik && t.s !== 'run') erzakKapat();
   izgaraCiz(t, dt);
   asamaPanel(t, V); telsizPanel(t, me, dt); yagKolu.rotation.x = -Math.sin(Math.min(1, (t.kl || 0) / KOL_T) * Math.PI) * 0.95; { const y = V.p.find((q) => q.s === 2), P = y && RP[y.id]; pompaKol.position.y = POMPA[1] + (t.pm && P ? Math.max(-0.1, Math.min(0.1, P[10] - POMPA[1] - POMPA_SAP)) : 0); } /* sap yolcunun eliyle iner kalkar */ { const vg = Math.min(3, (t.v / 5) | 0); vites.rotation.x += ((vg % 2 ? 0.28 : -0.28) - vites.rotation.x) * 0.2; vites.rotation.z += ((vg < 2 ? 0.16 : -0.16) - vites.rotation.z) * 0.2; } telsizM.rotation.z = TZ.acik ? Math.sin(performance.now() / 120) * 0.05 : 0; egitimYazi(t); puanBalon(t, me); konfeti(t);
   if ((hudT -= dt) > 0) return; hudT = 0.1;

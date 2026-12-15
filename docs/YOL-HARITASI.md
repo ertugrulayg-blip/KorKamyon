@@ -64,6 +64,8 @@ Durum işaretleri: ✅ bitti · 🔨 sürüyor · ⬜ sırada · 🙋 proje sahi
 - ✅ TikTok profil resmi (`marketing/tiktok/profil.png`)
 - ✅ Yayında kamyon kendi gider (şoför koltuğu boşken; yayıncı kasada koşturur). Yayın dışında ayarlardan açılır ("Kamyon kendi gitsin")
 - ✅ Masaüstü sürümü dikey pencerede açılır; yatay/dikey seçimi hatırlanır
+- ✅ Kasada yalnız görevdeki yardımcılar: hediye gelince gelir, görevi bitince adıyla birlikte kasadan iner
+- ✅ Takip polisi anında bitirmez: takip edenin yardımcısı polis arabasının tavanına atlar, düşmedikçe zıplayıp polisi yıpratır
 - ✅ Telefon kumandası (`kumanda.html`): bir linkle telefondan gül, takip, beğeni, bela, deneme hasarı gönderilir; oyunun durumu görünür
 - ✅ Seslendirme: yayında olaylar ve kumandadan yazılan/hazır sözler bilgisayarın kendi sesiyle okunur (bedava)
 - 🙋 Seslendirmenin yayına gittiğini denemek (OBS/TikTok Live Studio bilgisayar sesini alıyor mu); Türkçe Windows sesi yüklü mü

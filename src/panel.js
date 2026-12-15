@@ -130,10 +130,7 @@ export function initPanel(opts) {
       b.onclick = () => { oyun.oto = v; try { localStorage.setItem('kk-oto', v ? '1' : '0'); } catch (e) {} sesler(); };
       ot.lastChild.appendChild(b);
     }
-    const on = document.createElement('div'); on.className = 'not'; on.textContent = L('otoNot'); s.appendChild(on);
-    // kan efekti (levye darbelerinde)
-    const kn = document.createElement('div'); kn.className = 'kay'; kn.innerHTML = `<span>${L('kanAyar')}</span><div class="kip"></div>`; s.appendChild(kn);
-    for (const v of [true, false]) { const b = document.createElement('button'); b.textContent = L(v ? 'acik' : 'kapali'); b.className = ui.kan === v ? 'secili' : ''; b.onclick = () => { ui.kan = v; try { localStorage.setItem('kk-kan', v ? '1' : '0'); } catch (e) {} sesler(); }; kn.lastChild.appendChild(b); } };
+    const on = document.createElement('div'); on.className = 'not'; on.textContent = L('otoNot'); s.appendChild(on); };
   sesler(); tiktokPaneli(); ttDegisince(tiktokPaneli); kumandaDegisince(() => { if (acik('ayar') && !$('ttayar').contains(document.activeElement)) tiktokPaneli(); }); dilDegisince(() => { sesler(); tiktokPaneli(); listeIz = ''; if (acik('ayar')) oyuncuListesi(); });
   $('ayarBtn').onclick = () => ayarAc(); $('tusBtn').onclick = () => tuslarAc();
   for (const b of document.querySelectorAll('.pkapat')) b.onclick = () => { ayarAc(false); tuslarAc(false); };
