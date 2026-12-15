@@ -18,7 +18,7 @@ const KASADA = 4; // kasada toplam kişi: gerçek oyuncular (şoför hariç) + y
 const SURE_TABAN = 25, SURE_ELMAS = 3, SURE_UST = 180; // görev süresi (sn): 25 + elmas × 3, en çok 3 dk
 const BUYUK_HEDIYE = 99; // bu kadar elmaslık hediye ayrıca "süper yardım" getirir
 // Özel hediyeler (TikTok'taki İngilizce adı ya da kimliği). Bela hediyeleri yardımcı vermez, başa iş açar; kurtarış hepsini giderir.
-// Değiştirmek için buraya yaz; hediye adını değiştirirsen ekrandaki ipucunu da düzelt (dil.js ttc_ipucu, ttc_haydutE).
+// Değiştirmek için buraya yaz. (Ekrandaki seyirci yazıları oyunda yok; yayıncı TikFinity ile ekler.)
 export const OZEL = [
   { is: 'yangin', ad: ['ice cream cone', 'dondurma'], id: 5827, ikon: '🍦' }, // kasayı ateşe verir
   { is: 'polis', ad: ['doughnut', 'donut'], id: 5879, ikon: '🍩' }, // polisi peşe takar

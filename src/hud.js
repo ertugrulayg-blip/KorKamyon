@@ -24,35 +24,17 @@ const etiketYazi = (p) => (p.bt ? (p.n && p.n !== 'HAYDUT' ? '🥷 ' + p.n : L('
 const etiketRenk = (p) => (p.bt ? '#ff5a5f' : p.yd ? (p.n ? '#ff5c8a' : '#8fe9ff') : '#' + COL[p.c % 4].toString(16).padStart(6, '0'));
 // TikTok yayın kipi: bela çıkınca üst ortada uyarı (kim çıkardı, beğeni ya da takiple nasıl biter, beğeni çubuğu).
 // Benzin %50 altına inince beğeni çağrısı. Sorun yokken tek satırlık ipucu döner. Hediyeler ekranda anlatılmaz.
-let ttIz = '';
-function ttUyarilar(V) {
-  const t = V.T, [kalp, esik, , , , bela = ['', '', '']] = t.tt, u = [], fiil = L('ttc_kurtar');
-  if (t.s !== 'run') return u;
-  const kurtar = (tur, baslik, kim) => u.push({ tur, baslik, kim, eylem: L('ttc_kurtarE', fiil[tur]), dolu: kalp / esik });
-  if (V.fr) kurtar('yangin', L('ttc_yangin'), bela[0]);
-  if (V.p.some((p) => p.bt && !p.d)) kurtar('haydut', L('ttc_haydut'), bela[2]);
-  if (V.q[0] === 1 || V.q[0] === 2) kurtar('polis', L('ttc_polis'), bela[1]);
-  if (t.f < 50) u.push({ tur: 'benzin', baslik: L('ttc_benzin', Math.max(0, Math.round(t.f))), eylem: L('ttc_benzinE') });
-  return u.slice(0, 2);
+// Seyirci mesajları (tt…) ve yardımcıların yaptığı işler ekranın ortasına yazılmaz: seyirci kendini kafasındaki addan görür.
+// (Mesaj kodu yine gelir: ses, sarsıntı ve seslendirme ona bağlı.)
+function ekrandaGizli(m, V) {
+  if (mesajKod(m).startsWith('tt')) return true;
+  const ad = m.split('|')[1];
+  return !!ad && V.p.some((p) => p.yd && p.n === ad);
 }
+// Yayın düzeni (body.yayin): oyun sürerken HUD sadeleşir. Seyirciye yönelik yazılar (uyarı, ipucu, şezlong sırası)
+// oyunda çizilmez; yayıncı bunları TikFinity gibi yayın araçlarıyla ekler.
 function ttCiz(V) {
-  const t = V.T.tt, el = $('tt'), acik = !!t && V.T.s !== 'lobby';
-  document.body.classList.toggle('yayin', acik && V.T.s === 'run'); // yayın düzeni yalnız oyun sürerken (sonuç tablosu yerinde kalsın)
-  if (!acik) { if (ttIz) { ttIz = ''; el.style.display = 'none'; } return; }
-  const sez = t[4], belaT = t[6] || 0, kac = (s) => String(s).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';'); // seyirci adları HTML olarak yorumlanmasın
-  const uyari = ttUyarilar(V);
-  let h = '';
-  for (const c of uyari) {
-    const kim = c.kim ? ` <small>${L('ttc_kim', kac(c.kim))}</small>` : '';
-    const bar = c.dolu === undefined ? '' : `<i><b style="width:${Math.round(Math.min(1, c.dolu) * 100)}%"></b></i>`;
-    h += `<div class="cagri ${c.tur}"><div class="bas">${c.baslik}${kim}</div><div class="ey">${c.eylem}</div>${bar}</div>`;
-  }
-  if (!uyari.length) { // sorun yok: ipucu 7 sn'de bir değişir; bela ipucunda bekleme süresi
-    const ip = L('ttc_ipucu'), i = Math.floor(performance.now() / 7000) % ip.length;
-    h += `<div class="ipucu">${ip[i]}${i === 0 && belaT > 0 ? L('ttc_bekle', belaT) : ''}</div>`;
-  }
-  if (sez) h += `<div class="ipucu">${L('ttSezDurum', kac(sez[0]), sez[1], sez[2].map(kac).join(', '), sez[3])}</div>`;
-  if (h !== ttIz) { ttIz = h; el.innerHTML = h; el.style.display = 'block'; }
+  document.body.classList.toggle('yayin', !!V.T.tt && V.T.s === 'run');
 }
 // polis aracı darbe alınca: yaylar çöker, burnu dalar, sarsılır, kıvılcım saçar; hasarlıysa kaputtan duman tüter
 const kivilcim = Array.from({ length: 14 }, () => { const m = add(scene, SG, new THREE.MeshBasicMaterial({ color: 0xffd23f }), 0, 0, 0, 0.05); m.visible = false; return m; });
@@ -436,7 +418,7 @@ export function draw(V, dt) {
   if (t.s === 'run' && t.cd) af += `<div class="buyuk">${t.cd}</div><div>${L('geriSayim')}</div>`;
   if (t.s === 'over' || t.s === 'win') af += sonEkran(t, V);
   if (t.dr && t.s === 'run') af += `<div class="buyuk" style="color:${t.dr <= 7 ? '#ff5a5f' : '#ffe14d'}">${L('durdu', t.dr)}</div>`;
-  if (t.m) af += `<div>${mesaj(t.m)}</div>`;
+  if (t.m && !ekrandaGizli(t.m, V)) af += `<div>${mesaj(t.m)}</div>`;
   let gv = ''; // görev listesi: sağda, kısa satırlar
   if (t.s === 'run' && !t.cd) { const hy = V.p.some((p) => p.bt);
     if (ch) gv += `<div class="k">${L('g_polis', qhp)}</div>`;

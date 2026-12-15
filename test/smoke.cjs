@@ -57,8 +57,7 @@ const PORT = 8791, OUT = path.join(__dirname, 'out'); fs.mkdirSync(OUT, { recurs
     await ev(() => { G.PC.st = 0; G.T.tt.belaT = 0; G.seyirci.yorum('Ihbarci', 'POLİS gelsin'); }); ok('yorumla polis gelir', await olana(() => G.PC.st === 1 || G.PC.st === 2));
     await ev(() => G.seyirci.takip('Kurtarici')); ok('takip belayı bitirir', await olana(() => G.PC.st === 3 || G.PC.st === 0)); await sabit();
     await ev(() => { G.FIRE.on = false; G.seyirci.hediye({ nick: 'Trol', ad: 'Ice Cream Cone', adet: 1, elmas: 1 }); }); ok('dondurma yangın çıkarır', await olana(() => G.FIRE.on));
-    ok('ekranda yangın uyarısı (ne yapılacağı yazar)', await olana(() => !!document.querySelector('#tt .cagri.yangin') && document.body.classList.contains('yayin')));
-    await ev(() => { G.T.fuel = 30; }); ok('benzin %50 altında beğeni uyarısı', await olana(() => !!document.querySelector('#tt .cagri.benzin'))); await ev(() => { G.T.fuel = 100; });
+    ok('yayın düzeni açık, üstte uyarı yazısı yok (TikFinity ile eklenir)', await olana(() => document.body.classList.contains('yayin') && !document.getElementById('tt')));
     await ev(() => { G.seyirci.hediye({ nick: 'Trol2', ad: 'GG', adet: 1, elmas: 1 }); }); ok('GG haydut gönderir (başında adı)', await olana(() => G.BOT && G.BOT.name === 'Trol2'));
     await ev(() => { G.seyirci.hediye({ nick: 'Kahraman', ad: 'Finger Heart', adet: 1, elmas: 5 }); }); ok('parmak kalp kurtarır', await olana(() => !G.FIRE.on && !G.BOT)); await sabit();
     await ev(() => { for (const h of G.seyirci.yardimcilar()) if (h.gorevT > 0) h.gorevT = 0.01; }); ok('görevi biten yardımcı kasadan iner, adı kalmaz', await olana(() => !G.seyirci.yardimcilar().some((h) => !h.name || h.name === 'Seyirci1')));

@@ -54,3 +54,5 @@ kasadakiler lastik, yakıt, hasar, yangın, haydut ve polisle uğraşır. Hedef:
 - `?debug` ile `window.G` üzerinden durum kurcalanabilir (testler bunu kullanır). `G.kamera` sahne kamerası (`G.cam` ayrı: kamera kipini değiştiren ayarlayıcı).
 - Çizim ara değerlidir (`durumAkisi`/`araDeger`, hud.js): oda sahibinde son iki benzetim adımı arası (`ui.simAdim`, `ui.simA`, main.js), istemcide son iki paket arası. Karakter konumunu çizimde doğrudan `p.P`'den alma, `RP`'yi kullan.
 - Kod sıkışık yazılmıştır (uzun satırlar). Yeni kodu okunur yaz; eskisini dokunduğun yerde aç.
+
+- Yayın kipinde oyun seyirciye yazı göstermez: üst uyarı/ipucu kartları (`#tt`) kaldırıldı, seyirci mesajları (`tt…`) ve yardımcıların yaptıkları ekranın ortasına yazılmaz (`ekrandaGizli`, hud.js). Mesaj kodları yine gelir (ses, sarsıntı, seslendirme). Yayıncı bu yazıları TikFinity ile ekler; seyirci kendini yardımcının kafasındaki adından tanır.

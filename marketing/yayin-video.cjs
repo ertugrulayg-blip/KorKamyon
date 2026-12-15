@@ -15,6 +15,7 @@ const FFMPEG = process.env.FFMPEG || (() => { try { return require('ffmpeg-stati
 // Kodlar oyun sayfasında çalışır (G = ?debug ile açılan oyun durumu).
 const SAHNE = [
   { ad: '0-giris', logo: true, alt: 'Seyircin oyunun<br><b>İÇİNDE!</b>', ses: "Road Hogs'ta seyircilerin oyunun içinde!", en: 4 },
+  { ad: '0b-amac', ust: '🚚 KAMYON DURMASIN!', alt: 'Yangın, polis, haydut…<br><b>durursa oyun biter!</b>', ses: 'Amaç basit: kamyon asla durmamalı! Durursa oyun biter.', en: 5 },
   { ad: '1-gul', ust: '🌹 GÜL GÖNDER', alt: 'Adınla bir yardımcı gelir,<br>kamyonu <b>tamir eder</b>', ses: 'Gül gönder! Adınla bir yardımcı gelir ve kamyonu tamir eder.', en: 7,
     kur: 'G.T.dmg = [0, 0, 30, 0]', olay: [[0.7, "G.seyirci.hediye({ nick: 'Ayşe', ad: 'Rose', id: 5655, elmas: 1, adet: 3 })"]] },
   { ad: '2-yak', ust: "💬 YORUMA 'YAK' YAZ", alt: 'Kasa <b>alev alır!</b>', ses: 'Yoruma yak yaz, kasa alev alsın!', en: 4.5,
@@ -23,10 +24,10 @@ const SAHNE = [
     olay: [[0.3, "G.seyirci.kalp('Elif', 40)"], [0.9, "G.seyirci.kalp('Deniz', 40)"], [1.5, "G.seyirci.kalp('Burak', 40)"]] },
   { ad: '4-polis', ust: "🚓 'POLİS' YAZ", alt: 'Polis <b>peşinize düşer!</b>', ses: 'Polis yaz, polis peşinize düşsün!', en: 6,
     kur: 'G.T.tt.belaT = 0; G.FIRE.on = false', olay: [[0.3, "G.seyirci.yorum('kanka34', 'polis')"]] },
-  { ad: '5-takip', ust: '➕ TAKİP ET', alt: 'Polisten <b>kurtulun!</b>', ses: 'Takip et, polisten kurtulsunlar!', en: 4,
-    olay: [[0.5, "G.seyirci.takip('Mehmet')"]] },
+  { ad: '5-takip', ust: '➕ TAKİP ET', alt: 'Adınla biri <b>polisin tavanına</b><br>atlar, zıplaya zıplaya durdurur!', ses: 'Takip et; adınla biri polisin tavanına atlasın, zıplaya zıplaya polisi durdursun!', en: 11,
+    kur: 'G.PC.hp = 100', olay: [[0.4, "G.seyirci.takip('Mehmet')"]] },
   { ad: '6-buyuk', ust: '💎 BÜYÜK HEDİYE', alt: '<b>Süper yardım:</b><br>her şey bir anda düzelir', ses: 'Büyük hediye gönder, süper yardım gelsin!', en: 5,
-    kur: "G.T.dmg = [20, 0, 0, 25]; G.T.flat = [0, 1, 0, 0]; G.T.fuel = 30; G.T.msg = 'lastikPat|1'; G.T.msgT = 3.5", olay: [[1.6, "G.seyirci.hediye({ nick: 'Zeynep', ad: 'Galaxy', elmas: 1000, adet: 1 })"]] },
+    kur: "G.T.dmg = [20, 0, 0, 25]; G.T.flat = [0, 1, 0, 0]; G.T.msg = 'lastikPat|1'; G.T.msgT = 3.5", olay: [[1.6, "G.seyirci.hediye({ nick: 'Zeynep', ad: 'Galaxy', elmas: 1000, adet: 1 })"]] },
   { ad: '7-haydut', ust: '🤝 GG GÖNDER', alt: 'Haydut gelir,<br>yardımcılar <b>levyeyle kovar!</b>', ses: 'Ge ge gönder, haydut gelsin; yardımcılar levyeyle kovsun!', en: 7,
     olay: [[0.3, "G.seyirci.hediye({ nick: 'KötüAdam', ad: 'GG', id: 6064, elmas: 1, adet: 1 })"]] },
   { ad: '9-son', logo: true, alt: 'Canlı yayına gel,<br><b>oyunu sen yönet!</b> 🚚', ses: 'Canlı yayına gel, oyunu sen yönet!', en: 4.5 },
@@ -101,7 +102,7 @@ function sesSuresi(dosya) { // ffmpeg -i çıktısındaki süre (sn)
         await p.evaluate(([s, t, sure]) => {
           const T = G.T; // bekçi: kamyon hurdaya dönmesin, benzin bitmesin (sahnelerin kendi hasarı ve benzini görünür kalır)
           const top = T.dmg.reduce((a, b) => a + b, 0); if (top > 55) T.dmg = T.dmg.map((d) => d * 0.97);
-          T.fuel = Math.max(T.fuel, 28); if (T.state !== 'run') T.state = 'run';
+          T.fuel = Math.max(T.fuel, 55); /* benzin uyarısı çıkıp sahnenin olayını gölgelemesin */ if (T.state !== 'run') T.state = 'run';
           window.__tv(s, t, sure);
         }, [{ ust: s.ust, alt: s.alt, logo: s.logo}, t, s.sure]);
         await p.clock.runFor(1000 / FPS);
