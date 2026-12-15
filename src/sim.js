@@ -53,7 +53,7 @@ export const run0 = () => T.state === 'run';
 export const oyun = { lv: 1, acik: (() => { try { return Math.max(1, Math.min(NORMAL - 1, +localStorage.getItem('kk-acik') || 1)); } catch (e) { return 1; } })(),
   rekor: (() => { try { return +localStorage.getItem('kk-rekor') || 0; } catch (e) { return 0; } })(), // sonsuz yolda en uzun mesafe (m)
   oto: (() => { try { return localStorage.getItem('kk-oto') === '1'; } catch (e) { return false; } })() }; // şoför koltuğu boşken kamyon kendi gitsin (TikTok yayınında hep açık)
-oyun.lv = oyun.acik;
+oyun.lv = SONSUZ; // aşama yok: oyun hep sonsuz yolda başlar (aşamalar yalnız deneme/test için asamaSec ile seçilir)
 export function asamaSec(lv) { if (T.state === 'lobby' && lv >= 0 && (lv <= oyun.acik || ASAMA[lv].sonsuz || ASAMA[lv].dag) && lv < ASAMA.length) oyun.lv = lv; } // sonsuz ve dağ yolu hep açık // sonsuz yol hep açık
 // Puan: her oyuncuya ayrı. k verilirse final tablosundaki sayaç da artar.
 export function puan(pl, n, k) { if (!pl || pl.bot || pl.yd || T.state !== 'run') return; /* haydut ve seyirci yardımcıları puan almaz */ pl.puan = (pl.puan || 0) + n; if (k) pl.ist[k] = (pl.ist[k] || 0) + 1; }
@@ -581,7 +581,7 @@ export function bitir() {
   T.state = 'win'; T.why = 'hedef|' + kalan; T.yildiz = 1 + (kalan === CR.length ? 1 : 0) + (can >= 50 ? 1 : 0);
   for (const p of players.values()) if (!p.bot && !p.yd) p.puan += 100 + kalan * 25;
   if (T.lv >= 1 && T.lv + 1 > oyun.acik && T.lv + 1 < NORMAL) { oyun.acik = T.lv + 1; try { localStorage.setItem('kk-acik', oyun.acik); } catch (e) {} }
-  oyun.lv = Math.min(ASAMA.length - 1, T.lv === 0 ? 1 : T.lv + 1);
+  oyun.lv = SONSUZ;
 }
 export function startGame(lv = oyun.lv) {
   resetGame(); const a = ASAMA[lv]; haritaSec(a.dag ? 1 : 0); Object.assign(T, { state: 'run', v: 0, cd: 5, lv, hedef: a.m, sonsuz: !!a.sonsuz, tur: 0, sonPolis: -999, dus: null, karUyari: false, durT: 0, durBek: 0, tok: 100, erzak: { muz: 4, portakal: 3, et: 2 }, izg: [], tesisKasa: 0, tesisSon: -1, izgara: 0, rekorBak: false, yeniRekor: false, ol: a.olay, egitim: a.egitim ? 0 : -1, egT: 0, autoT: a.egitim ? 1e9 : 0 });

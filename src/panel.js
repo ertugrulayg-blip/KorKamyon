@@ -140,7 +140,5 @@ export function initPanel(opts) {
     if (e.repeat || $('menu').style.display !== 'none' || e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
     if (e.code === 'KeyH') tuslarAc(); else if (e.code === 'KeyO') ayarAc(); else if (e.code === 'Escape' && panelAcik()) { ayarAc(false); tuslarAc(false); }
   });
-  // bilgisayarda ilk açılışta tuş rehberi kendiliğinden gelir
-  let ilk = true; try { ilk = !localStorage.getItem('kk-tuslar'); localStorage.setItem('kk-tuslar', '1'); } catch (e) {}
-  if (!TOUCH && ilk) tuslarAc(true);
+  // tuş rehberi kendiliğinden açılmaz: Ayarlar'daki düğmeyle ya da H tuşuyla açılır
 }
