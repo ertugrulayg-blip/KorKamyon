@@ -6,6 +6,8 @@ import { kaliteUygula } from './scene.js';
 import { $, COL } from './world.js';
 import { TOUCH } from './input.js';
 import { oyun } from './sim.js';
+import { KM, kumandaAnahtar, kumandaBaslat, kumandaDegisince, kumandaLinki, kumandaYenile } from './kumanda.js';
+import { konusAyar, konusKaydet, konusVar, sesler as konusSesleri, soyle } from './konus.js';
 import { TIKFINITY, TT, baglan, deneme, kayitli, kes, masaustu, ttDegisince } from './tiktok.js';
 
 let getV = () => null, kickFn = null;
@@ -66,6 +68,39 @@ function tiktokPaneli() {
     for (const dikey of [true, false]) { const x = document.createElement('button'); x.textContent = L(dikey ? 'ttDikey' : 'ttYatay'); x.onclick = () => window.tiktok.pencere(dikey); p.lastChild.appendChild(x); }
   }
   const n = document.createElement('div'); n.className = 'not'; n.innerHTML = L(masaustu() ? 'ttNotMasa' : 'ttNotWeb'); el.appendChild(n);
+  kumandaPaneli(el); konusPaneli(el);
+}
+
+const bolum = (el, baslik) => { const h = document.createElement('h4'); h.className = 'altbaslik'; h.textContent = baslik; el.appendChild(h); };
+const satir = (el, etiket) => { const k = document.createElement('div'); k.className = 'kay'; k.innerHTML = `<span>${etiket}</span><div class="kip"></div>`; el.appendChild(k); return k.lastChild; };
+const dugme = (yer, metin, f, secili = false) => { const b = document.createElement('button'); b.textContent = metin; b.className = secili ? 'secili' : ''; b.onclick = f; yer.appendChild(b); return b; };
+
+// Telefon kumandası: link oluştur / kopyala / yenile, bağlı kumanda sayısı
+function kumandaPaneli(el) {
+  bolum(el, L('kmBaslik'));
+  if (!kumandaAnahtar()) { dugme(satir(el, ''), L('kmOlustur'), () => { kumandaBaslat(); tiktokPaneli(); }); }
+  else {
+    const link = kumandaLinki(), g = document.createElement('input'); g.type = 'text'; g.readOnly = true; g.value = link; g.className = 'kmlink'; g.onclick = () => g.select(); el.appendChild(g);
+    const yer = satir(el, KM.bagli ? L('kmBagli', KM.bagli) : L('km_' + KM.durum));
+    dugme(yer, L('kmKopyala'), (e) => { const b = e.target; const bitti = () => { b.textContent = L('kmKopyalandi'); }; if (navigator.clipboard) navigator.clipboard.writeText(link).then(bitti, () => { g.select(); document.execCommand('copy'); bitti(); }); else { g.select(); document.execCommand('copy'); bitti(); } });
+    dugme(yer, L('kmYenile'), () => { if (confirm(L('kmYenileSor'))) { kumandaYenile(); tiktokPaneli(); } });
+  }
+  const n = document.createElement('div'); n.className = 'not'; n.textContent = L('kmNot'); el.appendChild(n);
+}
+
+// Seslendirme: olayları oku açık/kapalı, ses seçimi, deneme
+function konusPaneli(el) {
+  bolum(el, L('konusBaslik'));
+  if (!konusVar()) { const n = document.createElement('div'); n.className = 'not'; n.textContent = L('konusYok'); el.appendChild(n); return; }
+  const yer = satir(el, L('konusOlay'));
+  for (const v of [true, false]) dugme(yer, L(v ? 'acik' : 'kapali'), () => { konusAyar.acik = v; konusKaydet(); tiktokPaneli(); }, konusAyar.acik === v);
+  const sy = satir(el, L('konusSes')), sec = document.createElement('select'); sy.appendChild(sec);
+  const doldur = () => { sec.innerHTML = ''; const o = document.createElement('option'); o.value = ''; o.textContent = L('konusOtomatik'); sec.appendChild(o);
+    for (const v of konusSesleri()) { const x = document.createElement('option'); x.value = v.name; x.textContent = v.name + ' (' + v.lang + ')'; sec.appendChild(x); } sec.value = konusAyar.ses; };
+  doldur(); if (konusSesleri().length === 0 && 'onvoiceschanged' in speechSynthesis) speechSynthesis.addEventListener('voiceschanged', doldur, { once: true });
+  sec.onchange = () => { konusAyar.ses = sec.value; konusKaydet(); };
+  dugme(sy, L('konusDene'), () => soyle(L('konusDeneMetin'), true));
+  const n = document.createElement('div'); n.className = 'not'; n.textContent = L('konusNot'); el.appendChild(n);
 }
 
 export function ayarAc(ac = !acik('ayar')) { $('ayar').classList.toggle('kapali', !ac); if (ac) { $('tuslar').classList.add('kapali'); listeIz = ''; oyuncuListesi(); tiktokPaneli(); } }
@@ -95,11 +130,8 @@ export function initPanel(opts) {
       b.onclick = () => { oyun.oto = v; try { localStorage.setItem('kk-oto', v ? '1' : '0'); } catch (e) {} sesler(); };
       ot.lastChild.appendChild(b);
     }
-    const on = document.createElement('div'); on.className = 'not'; on.textContent = L('otoNot'); s.appendChild(on);
-    // kan efekti (levye darbelerinde)
-    const kn = document.createElement('div'); kn.className = 'kay'; kn.innerHTML = `<span>${L('kanAyar')}</span><div class="kip"></div>`; s.appendChild(kn);
-    for (const v of [true, false]) { const b = document.createElement('button'); b.textContent = L(v ? 'acik' : 'kapali'); b.className = ui.kan === v ? 'secili' : ''; b.onclick = () => { ui.kan = v; try { localStorage.setItem('kk-kan', v ? '1' : '0'); } catch (e) {} sesler(); }; kn.lastChild.appendChild(b); } };
-  sesler(); tiktokPaneli(); ttDegisince(tiktokPaneli); dilDegisince(() => { sesler(); tiktokPaneli(); listeIz = ''; if (acik('ayar')) oyuncuListesi(); });
+    const on = document.createElement('div'); on.className = 'not'; on.textContent = L('otoNot'); s.appendChild(on); };
+  sesler(); tiktokPaneli(); ttDegisince(tiktokPaneli); kumandaDegisince(() => { if (acik('ayar') && !$('ttayar').contains(document.activeElement)) tiktokPaneli(); }); dilDegisince(() => { sesler(); tiktokPaneli(); listeIz = ''; if (acik('ayar')) oyuncuListesi(); });
   $('ayarBtn').onclick = () => ayarAc(); $('tusBtn').onclick = () => tuslarAc();
   for (const b of document.querySelectorAll('.pkapat')) b.onclick = () => { ayarAc(false); tuslarAc(false); };
   if (TOUCH) $('tusBtn').style.display = 'none'; // tuş rehberi yalnız klavye için

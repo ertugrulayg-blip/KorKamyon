@@ -38,7 +38,7 @@ const PORT = 8791, OUT = path.join(__dirname, 'out'); fs.mkdirSync(OUT, { recurs
     await sabit(); await ev(() => { const me = G.players.get('ben'); me.dead = 0; me.seatCd = 0; G.place(me, 0.7, 2.1, 1.2); }); await bekle(400); await p.keyboard.press('KeyE'); await bekle(1000); ok('şoför koltuğuna oturdu', await olana(() => G.players.get('ben').seat === 1)); await shot('4-sofor');
     await ev(() => { G.players.get('ben').seatT = 119.5; }); await bekle(1500); ok('2 dakikada koltuk fırlattı', await olana(() => G.players.get('ben').seat === 0));
     // TikTok yayın kipi: kasada seyirci yardımcıları; hediye atanın adı yardımcıya yazılır, yardımcı yangını kendisi söndürür; kalpler yakıt doldurur
-    await sabit(); await ev(() => { const me = G.players.get('ben'); if (me.seat) { me.seat = 0; G.place(me, 0, 1.95, -3); } G.seyirci.yayinKipi(true); }); ok('yayın kipinde kasada yardımcılar', await olana(() => G.seyirci.yardimcilar().length === 4));
+    await sabit(); await ev(() => { const me = G.players.get('ben'); if (me.seat) { me.seat = 0; G.place(me, 0, 1.95, -3); } G.seyirci.yayinKipi(true); }); await bekle(500); ok('hediye yokken kasada yardımcı yok', await ev(() => G.seyirci.yardimcilar().length === 0));
     // yayında şoför koltuğu boşken kamyon kendi gider (yayıncı kasada koşturur)
     await ev(() => { G.T.autoT = 0; G.oyun.oto = false; }); await bekle(1500);
     ok('yayında şoförsüz kamyon kendi gider', await olana(() => G.T.gas > 0 && G.T.v > 5 && Math.abs(G.T.X - G.cx(G.T.Z)) < 4), await ev(() => 'v=' + G.T.v.toFixed(1)));
@@ -48,19 +48,19 @@ const PORT = 8791, OUT = path.join(__dirname, 'out'); fs.mkdirSync(OUT, { recurs
     await sabit(); await ev(() => { G.T.fuel = 40; G.T.tt.gul = 0; G.seyirci.hediye({ nick: 'Gulcu', id: 5655, ad: 'Rose', adet: 10, elmas: 1 }); }); ok('gül benzin doldurur', await olana(() => G.T.fuel > 80 && G.T.tt.gul === 10));
     await ev(() => { G.T.nFire = 0; }); ok('10 gül yangını söndürür', await olana(() => G.T.tt.gul === 0 && !G.FIRE.on && G.T.nFire > 10)); await sabit();
     await ev(() => { G.T.dmg = [0, 30, 0, 0]; G.seyirci.paylasim('P'); }); ok('paylaşım tamir eder', await olana(() => G.T.dmg[1] <= 5));
-    await ev(() => { G.FIRE.on = false; Object.assign(G.PC, { st: 2, x: 0, z: -9.4, hp: 100, t: 0, ram: 5, slip: 0 }); G.seyirci.takip('T'); }); ok('takip polisten kaçırır', await olana(() => G.PC.st === 3 || G.PC.st === 0)); await sabit();
+    await ev(() => { G.FIRE.on = false; Object.assign(G.PC, { st: 2, x: 0, z: -9.4, hp: 100, t: 0, ram: 5, slip: 0 }); G.seyirci.takip('T'); }); ok('takip eden polisin tavanına atlar', await olana(() => G.seyirci.yardimcilar().some((h) => h.name === 'T' && h.onPol))); ok('zıplaya zıplaya polisi bitirir', await olana(() => G.PC.st === 3 || G.PC.st === 0, 40000)); await sabit();
     await sabit(); await ev(() => { G.seyirci.yorum('Sez1', 'şezlong'); G.seyirci.yorum('Sez2', 'Şezlong!!'); }); ok('yorumla şezlonga uzanır, sonraki bekler', await olana(() => G.players.get([...G.players.keys()].find((k) => G.players.get(k).name === 'Sez1'))?.sez === 1 && G.T.tt.sez && G.T.tt.sez[2][0] === 'Sez2'));
     await ev(() => { for (const h of G.seyirci.yardimcilar()) if (h.gorevT > 0) h.gorevT = 0.01; }); await bekle(300);
     await ev(() => { G.FIRE.on = false; G.T.nFire = 999; G.T.tt.gul = 0; G.T.tt.belaT = 0; G.seyirci.yorum('Kundakci', 'yak yak!'); G.seyirci.yorum('Ikinci', 'polis'); });
     ok('yorumla yangın çıkar (adıyla), hemen ikinci bela olmaz', await olana(() => G.FIRE.on && G.T.tt.bela[0] === 'Kundakci' && G.T.tt.belaT > 0 && G.PC.st === 0));
     await ev(() => { G.T.tt.kalp = 0; G.seyirci.kalp('x', G.T.tt.esik); }); ok('beğeniler yangını söndürür', await olana(() => !G.FIRE.on && G.T.tt.bela[0] === ''));
     await ev(() => { G.PC.st = 0; G.T.tt.belaT = 0; G.seyirci.yorum('Ihbarci', 'POLİS gelsin'); }); ok('yorumla polis gelir', await olana(() => G.PC.st === 1 || G.PC.st === 2));
-    await ev(() => G.seyirci.takip('Kurtarici')); ok('takip belayı anında bitirir', await olana(() => G.PC.st === 3 || G.PC.st === 0)); await sabit();
+    await ev(() => G.seyirci.takip('Kurtarici')); ok('takip belayı bitirir', await olana(() => G.PC.st === 3 || G.PC.st === 0)); await sabit();
     await ev(() => { G.FIRE.on = false; G.seyirci.hediye({ nick: 'Trol', ad: 'Ice Cream Cone', adet: 1, elmas: 1 }); }); ok('dondurma yangın çıkarır', await olana(() => G.FIRE.on));
-    ok('ekranda yangın uyarısı (ne yapılacağı yazar)', await olana(() => !!document.querySelector('#tt .cagri.yangin') && document.body.classList.contains('yayin')));
-    await ev(() => { G.T.fuel = 30; }); ok('benzin %50 altında beğeni uyarısı', await olana(() => !!document.querySelector('#tt .cagri.benzin'))); await ev(() => { G.T.fuel = 100; });
+    ok('yayın düzeni açık, üstte uyarı yazısı yok (TikFinity ile eklenir)', await olana(() => document.body.classList.contains('yayin') && !document.getElementById('tt')));
     await ev(() => { G.seyirci.hediye({ nick: 'Trol2', ad: 'GG', adet: 1, elmas: 1 }); }); ok('GG haydut gönderir (başında adı)', await olana(() => G.BOT && G.BOT.name === 'Trol2'));
     await ev(() => { G.seyirci.hediye({ nick: 'Kahraman', ad: 'Finger Heart', adet: 1, elmas: 5 }); }); ok('parmak kalp kurtarır', await olana(() => !G.FIRE.on && !G.BOT)); await sabit();
+    await ev(() => { for (const h of G.seyirci.yardimcilar()) if (h.gorevT > 0) h.gorevT = 0.01; }); ok('görevi biten yardımcı kasadan iner, adı kalmaz', await olana(() => !G.seyirci.yardimcilar().some((h) => !h.name || h.name === 'Seyirci1')));
     await ev(() => G.seyirci.yayinKipi(false)); ok('yayın kipi kapanınca yardımcılar gider', await olana(() => G.seyirci.yardimcilar().length === 0));
     await ev(() => { G.T.autoT = 0; G.PC.st = 0; }); await bekle(500); ok('yayın dışında şoför yoksa gaz verilmez', await olana(() => G.T.gas === 0));
     await ev(() => { G.oyun.oto = true; }); ok('ayardan açılınca kamyon kendi gider', await olana(() => G.T.gas > 0 || G.T.v > 7.5)); await ev(() => { G.oyun.oto = false; });
