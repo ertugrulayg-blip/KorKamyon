@@ -23,9 +23,9 @@ const SAHNE = [
   { ad: '3-begeni', ust: '❤ BEĞENİ YAĞDIR', alt: 'Yangın söner,<br><b>benzin dolar</b>', ses: 'Beğenileri yağdır; yangın söner, benzin dolar.', en: 4.5,
     olay: [[0.3, "G.seyirci.kalp('Elif', 40)"], [0.9, "G.seyirci.kalp('Deniz', 40)"], [1.5, "G.seyirci.kalp('Burak', 40)"]] },
   { ad: '4-polis', ust: "🚓 'POLİS' YAZ", alt: 'Polis <b>peşinize düşer!</b>', ses: 'Polis yaz, polis peşinize düşsün!', en: 6,
-    kur: 'G.T.tt.belaT = 0; G.FIRE.on = false', olay: [[0.3, "G.seyirci.yorum('kanka34', 'polis')"]] },
+    kur: 'G.T.tt.belaT = 0; G.T.tt.kalp = 0; G.FIRE.on = false', olay: [[0.3, "G.seyirci.yorum('kanka34', 'polis')"]] },
   { ad: '5-takip', ust: '➕ TAKİP ET', alt: 'Adınla biri <b>polisin tavanına</b><br>atlar, zıplaya zıplaya durdurur!', ses: 'Takip et; adınla biri polisin tavanına atlasın, zıplaya zıplaya polisi durdursun!', en: 11,
-    kur: 'G.PC.hp = 100', olay: [[0.4, "G.seyirci.takip('Mehmet')"]] },
+    kur: 'G.PC.hp = 100; G.T.tt.kalp = 0', olay: [[0.4, "G.seyirci.takip('Mehmet')"]] },
   { ad: '6-buyuk', ust: '💎 BÜYÜK HEDİYE', alt: '<b>Süper yardım:</b><br>her şey bir anda düzelir', ses: 'Büyük hediye gönder, süper yardım gelsin!', en: 5,
     kur: "G.T.dmg = [20, 0, 0, 25]; G.T.flat = [0, 1, 0, 0]; G.T.msg = 'lastikPat|1'; G.T.msgT = 3.5", olay: [[1.6, "G.seyirci.hediye({ nick: 'Zeynep', ad: 'Galaxy', elmas: 1000, adet: 1 })"]] },
   { ad: '7-haydut', ust: '🤝 GG GÖNDER', alt: 'Haydut gelir,<br>yardımcılar <b>levyeyle kovar!</b>', ses: 'Ge ge gönder, haydut gelsin; yardımcılar levyeyle kovsun!', en: 7,
@@ -92,7 +92,7 @@ function sesSuresi(dosya) { // ffmpeg -i çıktısındaki süre (sn)
       };
     }, { logo });
     await p.evaluate(() => document.fonts.load('40px Luckiest'));
-    await p.clock.install();
+    await p.clock.install(); await p.clock.pauseAt(await p.evaluate(() => Date.now() + 100)); // saat yalnız runFor ile ilerlesin (yoksa ekran görüntüsü süresi de oyuna eklenir, oyun 3 kat hızlı akar)
     let n = 0; const t0 = Date.now();
     for (const s of SAHNE) {
       if (s.kur) await p.evaluate(s.kur);
