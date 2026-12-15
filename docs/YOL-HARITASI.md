@@ -71,6 +71,8 @@ Durum işaretleri: ✅ bitti · 🔨 sürüyor · ⬜ sırada · 🙋 proje sahi
 - ✅ Bağlantı: masaüstünde kullanıcı adıyla doğrudan, tarayıcıda TikFinity köprüsüyle; ayarlarda deneme düğmeleri
 - 🙋 Gerçek bir canlı yayında deneme (masaüstü sürümü + kullanıcı adı); kalp ve süre değerlerini yayına göre ayarlamak
 - ⬜ Daha çok sohbet komutu
+- ⬜ Oyun satışa çıkınca: yayıncılara özel, masaüstü sürümüyle (.exe) çalışan ayrı bir yönetim penceresi (bugünkü telefon kumandasının yerine; bkz. KARARLAR 2026-12-15)
+- ✅ Yayın tanıtım videosu (`marketing/yayin-video.cjs`): izleyiciye yönelik, kumanda gösterilmez
 
 ## 3. Steam hesabı ve mağaza sayfası
 - 🙋 Steamworks hesabı, vergi formu (W-8BEN tamamlandı), banka bilgisi, kayıt ücreti — KYC belge doğrulaması sürüyor (13.11)

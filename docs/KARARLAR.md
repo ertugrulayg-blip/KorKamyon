@@ -160,6 +160,11 @@ Neden: masaüstü sürümü çevrimdışı açılabilmeli, üçüncü taraf bir 
 ## 2026-11-12 — Yayın akışı
 Her değişiklik dalda yapılır, duman testi geçer, sahibin onayıyla `main`'e birleştirilir. `main` GitHub Pages'te yayınlanır.
 
+## 2026-12-15 — Telefon kumandası yayıncının gizli aracı
+Kumanda (`kumanda.html`) yalnız yayıncı içindir: izleyiciye yönelik tanıtımlarda ve mağaza metinlerinde gösterilmez.
+Neden: sahibi "o yayıncının gizli kapısı" dedi; seyirci olayları kumandadan da tetiklenebildiği için izleyicinin bilmesi istenmiyor.
+İleride: oyun satılınca yayıncılara masaüstü sürümüyle (.exe) çalışan ayrı bir yönetim penceresi verilecek; şimdiki herkese açık sayfadaki kumanda onun yerine geçici çözüm.
+
 ## Açık kararlar
 - **İsim:** "Road Hogs" kalıcı mı; marka/Steam araması sahibinde.
 - **Fiyat ve çıkış biçimi:** erken erişim mi, tam sürüm mü.

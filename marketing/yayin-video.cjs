@@ -1,7 +1,7 @@
 // TikTok yayını tanıtım videosu: "yayında seyirci neler yapabilir". Dikey 1080x1920, 30 kare/sn, Türkçe başlık ve seslendirme.
 // Oyunu ekran kartlı (başlıklı) tarayıcıda açar, saati kare kare ilerletir (makine yavaş da olsa video akıcı çıkar),
 // her sahnede seyirci olayını tetikler, kareleri çeker. Seslendirme Windows'un Türkçe sesiyle (seslendir.ps1), birleştirme ffmpeg ile.
-// Çalıştırma: FFMPEG=<ffmpeg.exe yolu> node marketing/yayin-video.cjs [çıktı.mp4]
+// Çalıştırma: FFMPEG=<ffmpeg.exe yolu> [SES_KLASOR=<mp3 klasörü>] node marketing/yayin-video.cjs [çıktı.mp4]
 //   (playwright gerekir; FFMPEG verilmezse ffmpeg-static paketi, o da yoksa PATH'teki ffmpeg denenir)
 // Çıktı: marketing/video/yayin-tanitim.mp4 (depoya girmez)
 const { chromium } = require('playwright'), { spawn, execFileSync } = require('child_process'), path = require('path'), fs = require('fs');
@@ -15,7 +15,7 @@ const FFMPEG = process.env.FFMPEG || (() => { try { return require('ffmpeg-stati
 // Kodlar oyun sayfasında çalışır (G = ?debug ile açılan oyun durumu).
 const SAHNE = [
   { ad: '0-giris', logo: true, alt: 'Seyircin oyunun<br><b>İÇİNDE!</b>', ses: "Road Hogs'ta seyircilerin oyunun içinde!", en: 4 },
-  { ad: '1-gul', ust: '🌹 GÜL AT', alt: 'Adınla bir yardımcı gelir,<br>kamyonu <b>tamir eder</b>', ses: 'Gül at! Adınla bir yardımcı gelir ve kamyonu tamir eder.', en: 7,
+  { ad: '1-gul', ust: '🌹 GÜL GÖNDER', alt: 'Adınla bir yardımcı gelir,<br>kamyonu <b>tamir eder</b>', ses: 'Gül gönder! Adınla bir yardımcı gelir ve kamyonu tamir eder.', en: 7,
     kur: 'G.T.dmg = [0, 0, 30, 0]', olay: [[0.7, "G.seyirci.hediye({ nick: 'Ayşe', ad: 'Rose', id: 5655, elmas: 1, adet: 3 })"]] },
   { ad: '2-yak', ust: "💬 YORUMA 'YAK' YAZ", alt: 'Kasa <b>alev alır!</b>', ses: 'Yoruma yak yaz, kasa alev alsın!', en: 4.5,
     kur: 'G.T.tt.belaT = 0', olay: [[0.4, "G.seyirci.yorum('trol_42', 'yak')"]] },
@@ -25,12 +25,10 @@ const SAHNE = [
     kur: 'G.T.tt.belaT = 0; G.FIRE.on = false', olay: [[0.3, "G.seyirci.yorum('kanka34', 'polis')"]] },
   { ad: '5-takip', ust: '➕ TAKİP ET', alt: 'Polisten <b>kurtulun!</b>', ses: 'Takip et, polisten kurtulsunlar!', en: 4,
     olay: [[0.5, "G.seyirci.takip('Mehmet')"]] },
-  { ad: '6-buyuk', ust: '💎 BÜYÜK HEDİYE', alt: '<b>Süper yardım:</b><br>her şey bir anda düzelir', ses: 'Büyük hediye at, süper yardım gelsin!', en: 5,
+  { ad: '6-buyuk', ust: '💎 BÜYÜK HEDİYE', alt: '<b>Süper yardım:</b><br>her şey bir anda düzelir', ses: 'Büyük hediye gönder, süper yardım gelsin!', en: 5,
     kur: "G.T.dmg = [20, 0, 0, 25]; G.T.flat = [0, 1, 0, 0]; G.T.fuel = 30; G.T.msg = 'lastikPat|1'; G.T.msgT = 3.5", olay: [[1.6, "G.seyirci.hediye({ nick: 'Zeynep', ad: 'Galaxy', elmas: 1000, adet: 1 })"]] },
-  { ad: '7-haydut', ust: '🤝 GG AT', alt: 'Haydut gelir,<br>yardımcılar <b>levyeyle kovar!</b>', ses: 'G G at, haydut gelsin; yardımcılar levyeyle kovsun!', en: 7,
+  { ad: '7-haydut', ust: '🤝 GG GÖNDER', alt: 'Haydut gelir,<br>yardımcılar <b>levyeyle kovar!</b>', ses: 'Ge ge gönder, haydut gelsin; yardımcılar levyeyle kovsun!', en: 7,
     olay: [[0.3, "G.seyirci.hediye({ nick: 'KötüAdam', ad: 'GG', id: 6064, elmas: 1, adet: 1 })"]] },
-  { ad: '8-sezlong', ust: "🏖 'ŞEZLONG' YAZ", alt: 'Adınla kasadaki<br><b>şezlonga uzan!</b>', ses: 'Şezlong yaz, adınla kasadaki şezlonga uzan!', en: 5,
-    olay: [[0.4, "G.seyirci.yorum('Selin', 'şezlong')"]] },
   { ad: '9-son', logo: true, alt: 'Canlı yayına gel,<br><b>oyunu sen yönet!</b> 🚚', ses: 'Canlı yayına gel, oyunu sen yönet!', en: 4.5 },
 ];
 
@@ -44,8 +42,10 @@ function sesSuresi(dosya) { // ffmpeg -i çıktısındaki süre (sn)
   fs.rmSync(KARE, { recursive: true, force: true }); fs.mkdirSync(KARE, { recursive: true }); fs.mkdirSync(SES, { recursive: true });
   // 1) seslendirme
   const json = path.join(SES, 'satirlar.json'); fs.writeFileSync(json, JSON.stringify(SAHNE.map((s) => ({ ad: s.ad, metin: s.ses }))));
-  console.log(sh('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'seslendir.ps1'), '-Girdi', json, '-Cikti', SES]).trim().replace(/\r?\n/g, ' · '));
-  let bas = 0; for (const s of SAHNE) { s.sesSure = sesSuresi(path.join(SES, s.ad + '.wav')); s.sure = Math.max(s.en, s.sesSure + 0.9); s.bas = bas; bas += s.sure; }
+  // SES_KLASOR verilirse hazır sesler (ör. ElevenLabs mp3) kullanılır: <klasör>/<sahne adı>.mp3; yoksa Windows sesiyle üretilir
+  const HAZIR = process.env.SES_KLASOR; for (const s of SAHNE) s.sesDosya = HAZIR ? path.join(HAZIR, s.ad + '.mp3') : path.join(SES, s.ad + '.wav');
+  if (!HAZIR) console.log(sh('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'seslendir.ps1'), '-Girdi', json, '-Cikti', SES]).trim().replace(/\r?\n/g, ' · '));
+  let bas = 0; for (const s of SAHNE) { s.sesSure = sesSuresi(s.sesDosya); s.sure = Math.max(s.en, s.sesSure + 0.9); s.bas = bas; bas += s.sure; }
   const TOPLAM = bas; console.log('toplam', TOPLAM.toFixed(1), 'sn');
 
   // 2) görüntü
@@ -111,11 +111,13 @@ function sesSuresi(dosya) { // ffmpeg -i çıktısındaki süre (sn)
     }
   } finally { await b.close(); srv.kill(); }
 
-  // 3) birleştir: sözler sahne başından 0,35 sn sonra başlar
-  const girdi = ['-y', '-hide_banner', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(KARE, '%05d.jpg')];
-  SAHNE.forEach((s) => girdi.push('-i', path.join(SES, s.ad + '.wav')));
-  const filtre = SAHNE.map((s, i) => `[${i + 1}:a]aresample=48000,adelay=${Math.round((s.bas + 0.35) * 1000)}:all=1[a${i}]`).join(';') + ';' + SAHNE.map((_, i) => `[a${i}]`).join('') + `amix=inputs=${SAHNE.length}:normalize=0,volume=1.6,apad[ses]`;
+  // 3) birleştir: önce sesler tek WAV'a (sözler sahne başından 0,35 sn sonra), sonra görüntüyle.
+  //    (ses ve görüntüyü tek komutta karıştırınca ffmpeg sessiz iz yazabiliyordu)
+  const wav = path.join(VID, 'karisim.wav'), girdi = ['-y', '-hide_banner', '-loglevel', 'error'];
+  SAHNE.forEach((s) => girdi.push('-i', s.sesDosya));
+  const filtre = SAHNE.map((s, i) => `[${i}:a]aresample=48000,adelay=${Math.round((s.bas + 0.35) * 1000)}:all=1[a${i}]`).join(';') + ';' + SAHNE.map((_, i) => `[a${i}]`).join('') + `amix=inputs=${SAHNE.length}:normalize=0,volume=${HAZIR ? 1 : 1.6},apad=whole_dur=${TOPLAM.toFixed(3)}[ses]`;
+  sh(FFMPEG, [...girdi, '-filter_complex', filtre, '-map', '[ses]', '-t', TOPLAM.toFixed(3), wav]);
   fs.mkdirSync(path.dirname(CIKTI), { recursive: true });
-  sh(FFMPEG, [...girdi, '-filter_complex', filtre, '-map', '0:v', '-map', '[ses]', '-shortest', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', CIKTI]);
+  sh(FFMPEG, ['-y', '-hide_banner', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(KARE, '%05d.jpg'), '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', CIKTI]);
   console.log('hazır:', CIKTI);
 })();
