@@ -62,6 +62,9 @@ Durum işaretleri: ✅ bitti · 🔨 sürüyor · ⬜ sırada · 🙋 proje sahi
 - ✅ Dikey (telefon) yayın düzeni: sorun çıkınca üst ortada "şunu yap" uyarısı (yangın, polis, haydut, lastik, benzin, arıza, ısı, kenar); soldaki rehber kalktı; masaüstünde Dikey pencere düğmesi
 - ✅ Sadeleşme: yorumla bela (yak/polis/haydut, 30 sn'de bir), beğeni ve takiple kurtarış; ekranda hediye istenmez
 - ✅ TikTok profil resmi (`marketing/tiktok/profil.png`)
+- ✅ Yayında kamyon kendi gider (şoför koltuğu boşken; yayıncı kasada koşturur). Yayın dışında ayarlardan açılır ("Kamyon kendi gitsin")
+- ✅ Masaüstü sürümü dikey pencerede açılır; yatay/dikey seçimi hatırlanır
+- ✅ Titreme: boştaki yardımcılar artık zıplamıyor ve hedefte kıpırdamıyor; karakterler ve kamyon durumlar arasında ara değerle çiziliyor (istemcide 20 Hz paketler, oda sahibinde 60 Hz'den hızlı ekranlar)
 - ✅ Bağlantı: masaüstünde kullanıcı adıyla doğrudan, tarayıcıda TikFinity köprüsüyle; ayarlarda deneme düğmeleri
 - 🙋 Gerçek bir canlı yayında deneme (masaüstü sürümü + kullanıcı adı); kalp ve süre değerlerini yayına göre ayarlamak
 - ⬜ Daha çok sohbet komutu

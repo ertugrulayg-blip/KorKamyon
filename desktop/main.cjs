@@ -15,7 +15,8 @@ app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   session.defaultSession.setPermissionRequestHandler((wc, izin, cb) => cb(izin === 'media')); // sesli sohbet için mikrofon
   sunucu.listen(0, '127.0.0.1', () => {
-    const w = new BrowserWindow({ width: 1280, height: 720, minWidth: 800, minHeight: 500, backgroundColor: '#101418', title: 'Road Hogs', autoHideMenuBar: true, webPreferences: { contextIsolation: true, nodeIntegration: false, preload: path.join(__dirname, 'preload.cjs') } });
+    const dikey = dikeyMi(), olcu = pencereOlcusu(dikey, screen.getPrimaryDisplay().workArea); // ilk açılış dikey (TikTok yayını); son seçim hatırlanır
+    const w = new BrowserWindow({ width: olcu.w, height: olcu.h, useContentSize: true, minWidth: olcu.minW, minHeight: 500, backgroundColor: '#101418', title: 'Road Hogs', autoHideMenuBar: true, webPreferences: { contextIsolation: true, nodeIntegration: false, preload: path.join(__dirname, 'preload.cjs') } });
     steam.baslat(w); tiktok.baslat(w);
     w.loadURL(`http://localhost:${sunucu.address().port}/`);
     w.webContents.on('before-input-event', (e, k) => { if (k.type === 'keyDown' && k.key === 'F11') w.setFullScreen(!w.isFullScreen()); });
@@ -27,11 +28,17 @@ ipcMain.handle('pencere:yon', (e, dikey) => {
   const w = BrowserWindow.fromWebContents(e.sender); if (!w) return false;
   if (w.isFullScreen()) w.setFullScreen(false);
   if (w.isMaximized()) w.unmaximize();
-  const alan = screen.getDisplayMatching(w.getBounds()).workArea;
-  if (dikey) {
-    const yukseklik = Math.round(alan.height * 0.92); // başlık çubuğuna yer kalsın
-    w.setMinimumSize(360, 500); w.setContentSize(Math.round((yukseklik * 9) / 16), yukseklik);
-  } else { w.setMinimumSize(800, 500); w.setContentSize(1280, 720); }
-  w.center(); return true;
+  const o = pencereOlcusu(!!dikey, screen.getDisplayMatching(w.getBounds()).workArea);
+  w.setMinimumSize(o.minW, 500); w.setContentSize(o.w, o.h); w.center();
+  try { fs.writeFileSync(AYAR, JSON.stringify({ dikey: !!dikey })); } catch (e) {} // sonraki açılışta aynı yönde başlar
+  return true;
 });
+// Pencere yönü kullanıcı klasöründe saklanır; kayıt yoksa dikey açılır.
+const AYAR = path.join(app.getPath('userData'), 'pencere.json');
+function dikeyMi() { try { return JSON.parse(fs.readFileSync(AYAR, 'utf8')).dikey !== false; } catch (e) { return true; } }
+function pencereOlcusu(dikey, alan) {
+  if (!dikey) return { w: 1280, h: 720, minW: 800 };
+  const h = Math.round(alan.height * 0.92); // başlık çubuğuna yer kalsın
+  return { w: Math.round((h * 9) / 16), h, minW: 360 };
+}
 app.on('window-all-closed', () => app.quit());

@@ -51,7 +51,8 @@ export const run0 = () => T.state === 'run';
 // ---------- aşama ve puan ----------
 // oyun: oda sahibinin seçtiği aşama ve açılmış en yüksek aşama (tarayıcıda saklanır)
 export const oyun = { lv: 1, acik: (() => { try { return Math.max(1, Math.min(NORMAL - 1, +localStorage.getItem('kk-acik') || 1)); } catch (e) { return 1; } })(),
-  rekor: (() => { try { return +localStorage.getItem('kk-rekor') || 0; } catch (e) { return 0; } })() }; // sonsuz yolda en uzun mesafe (m)
+  rekor: (() => { try { return +localStorage.getItem('kk-rekor') || 0; } catch (e) { return 0; } })(), // sonsuz yolda en uzun mesafe (m)
+  oto: (() => { try { return localStorage.getItem('kk-oto') === '1'; } catch (e) { return false; } })() }; // şoför koltuğu boşken kamyon kendi gitsin (TikTok yayınında hep açık)
 oyun.lv = oyun.acik;
 export function asamaSec(lv) { if (T.state === 'lobby' && lv >= 0 && (lv <= oyun.acik || ASAMA[lv].sonsuz || ASAMA[lv].dag) && lv < ASAMA.length) oyun.lv = lv; } // sonsuz ve dağ yolu hep açık // sonsuz yol hep açık
 // Puan: her oyuncuya ayrı. k verilirse final tablosundaki sayaç da artar.
@@ -503,7 +504,9 @@ export function stepTruck(dt) {
     if (d && T.v > 2) { d.sure.surus += dt; d.sure.temiz += dt; d.sure.enTemiz = Math.max(d.sure.enTemiz, d.sure.temiz); puan(d, dt * 2); }
     const y = [...players.values()].find((p) => p.seat === 2); if (y) { y.sure.yolcu += dt; puan(y, dt); } }
   let si = d ? clamp(d.inp.mx || 0, -1, 1) : 0, gas = d && run ? Math.max(0, d.inp.mz || 0) : 0, br = d ? Math.max(0, -(d.inp.mz || 0)) : run ? 0 : 1;
-  T.autoT -= dt; const auto = run && (chase() || (T.autoT > 0 && !d)); // kovalamaca bitince şoför koltuğa dönene dek (en çok 12 sn) sürmeye devam eder
+  // kamyon kendi gider: polis kovalarken; kovalamaca bitince şoför koltuğa dönene dek (en çok 12 sn);
+  // şoför koltuğu boşken de yayında (yayıncı kasada koşturur) ya da ayarlardan "kamyon kendi gitsin" açıksa
+  T.autoT -= dt; const otoSofor = !d && (oyun.oto || (T.tt && T.tt.on)), auto = run && (chase() || (T.autoT > 0 && !d) || otoSofor);
   // polis kovalarken kamyon kendi gider: yolu izler, engelden kaçar
   if (auto) { const ob = !HARITA && OBS.find((o) => !o.hit && o.z > T.Z + 3 && o.z < T.Z + 70), ky = HARITA && DKAYA.find((k) => k.z > T.Z - 8 && k.z < T.Z + 55), off = ob ? (ob.x - cx(ob.z) > 0 ? -3.6 : 3.6) : ky ? -Math.sign(ky.x) * 2.4 : 0;
     si = clamp((Math.atan2(cx(T.Z + 16) + off - T.X, 16) - T.th - T.phi) * 3, -1, 1); const vt = chase() ? 13 : 8; gas = T.v < vt ? 1 : 0; br = T.v > vt + 2 ? 0.6 : 0; }

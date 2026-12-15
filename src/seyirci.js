@@ -304,17 +304,16 @@ function yonet(h, dt, alinan) {
 function yuru(h, I, x, z, yakin, dt, ad) {
   const dx = x - h.P[0], dz = z - h.P[2], d = Math.hypot(dx, dz) || 1e-6;
   if (h.hedefAd !== ad) { h.hedefAd = ad; h.enYakin = 1e9; h.takilT = 0; }
-  if (d > yakin) { I.mx = dx / d; I.mz = dz / d; } else { I.mx = (dx / d) * 0.15; I.mz = (dz / d) * 0.15; } // varınca da hedefe döner
+  if (d > yakin) { I.mx = dx / d; I.mz = dz / d; } else I.yw = Math.atan2(dx, dz); // varınca yürümez, yalnız hedefe döner (küçük itme ileri-geri kıpırdatıyordu)
   if (d <= yakin + 0.2 || d < h.enYakin - 0.12) { h.enYakin = Math.min(h.enYakin, d); h.takilT = 0; }
   else h.takilT += dt;
   if (h.takilT > 1.4) { I.j = h.takilT % 0.7 < 0.35 ? 1 : 0; I.mx += (-dz / d) * 0.6; I.mz += (dx / d) * 0.6; } // sandığa takıldı: zıpla, yana kay
   if (h.takilT > 5) { const ux = x - (dx / d) * 0.7, uz = z - (dz / d) * 0.7; place(h, clamp(ux, -1.2, 1.2), 2.3, clamp(uz, ARKA + 0.7, 3.2)); h.takilT = 0; h.enYakin = 1e9; }
   return d;
 }
-// İşi olmayan yardımcı kendi köşesinde bekler; görevdeyse (ama iş yoksa) sevinçten zıplar.
+// İşi olmayan yardımcı kendi köşesinde sakince bekler (eskiden zıplıyordu: kasada sürekli titreşim gibi görünüyordu).
 const EVLER = [[0, -2.0], [0.9, -4.3], [-0.9, -4.3], [0, -6.3], [0.9, -6.3], [-0.9, -2.0]];
 function bosta(h, I, dt) {
   const i = yardimcilar().indexOf(h), [x, z] = EVLER[i % EVLER.length];
   yuru(h, I, x + Math.sin(T.t * 0.4 + h.ev * 6) * 0.25, z, 0.35, dt, 'ev');
-  if (h.gorevT > 0) I.j = (T.t + h.ev) % 1.3 < 0.2 ? 1 : 0;
 }

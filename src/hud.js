@@ -267,6 +267,29 @@ function sonEkran(t, V) {
 }
 const SARS = ['duvar', 'agac', 'kaya', 'bariyer', 'kapaliSerit', 'engel', 'tumsekPat', 'lastikPat', 'polisVurdu', 'polisAtladi']; // ekranı sarsan olaylar
 const fx = { m: '', shake: 0, acc: 0, i: 0, eg: 0, j: 0 }, dust = Array.from({ length: 28 }, () => { const m = add(scene, SG, new THREE.MeshBasicMaterial({ color: 0xb9b2a6, transparent: true, opacity: 0.5, depthWrite: false }), 0, 0, 0, 0.2); m.visible = false; return m; }); // darbe sarsıntısı, teker tozu
+// Pürüzsüz hareket: karakterler iki durum arasında doğrusal ara değerle çizilir (yoksa titrer).
+// Oda sahibinde: son iki benzetim adımı arası (ekran 60 Hz'den hızlıysa kareler eşit ilerlesin).
+// İstemcide: son iki paket arası (oda sahibi 20 Hz yollar); paket aralığı ölçülür, karakter bir aralık geriden gelir.
+let sonAdim = -1, sonV = null, paketT = 0, paketAra = 0.05; const kamA = { X: 0, Z: 0, th: 0, ok: 0 }, kamS = { X: 0, Z: 0, th: 0 }; // kamyonun önceki ve son adımdaki yeri
+let akisV = null, akis = null;
+function durumAkisi(V) { // her karede bir kez hesaplanır (aynı V ile ikinci çağrı aynı sonucu alır)
+  if (V === akisV) return akis; akisV = V; return (akis = akisHesap(V));
+}
+function akisHesap(V) {
+  const simdi = performance.now() / 1000;
+  if (net.isHost) { const yeni = ui.simAdim !== sonAdim; sonAdim = ui.simAdim; return { yeni, oran: Math.min(1, ui.simA) }; }
+  const yeni = V !== sonV; sonV = V;
+  if (yeni) { if (paketT) paketAra += (Math.min(0.2, simdi - paketT) - paketAra) * 0.1; paketT = simdi; }
+  return { yeni, oran: Math.min(1, (simdi - paketT) / paketAra) };
+}
+function araDeger(o, p, P, yeni, oran) {
+  if (!o.aP) { o.aP = Float32Array.from(p.P); o.sP = Float32Array.from(p.P); }
+  if (yeni) { o.aP.set(net.isHost ? o.sP : P); o.sP.set(p.P); } // istemcide çizilen yerden başlar: paket geç gelse de sıçramaz
+  for (let i = 0; i < 21; i++) {
+    const a = o.aP[i], s = o.sP[i];
+    P[i] = p.s || Math.abs(s - a) > 3 ? s : a + (s - a) * oran; // koltukta ya da ışınlanınca doğrudan
+  }
+}
 export const RP = {}, cT = { X: 0, Z: 0, th: 0 }, camP = new THREE.Vector3(0, 10.2, -12.2), camL = new THREE.Vector3(0, 1.5, -1.8); export let hudT = 0, lastHud = '', cpD = 1, spD = 0, camM = '', camB = 0;
 export const cabPt = (v, x, y, z) => v.set(x * cpD + (z - HZ) * spD, y, HZ - x * spD + (z - HZ) * cpD); // kabin içindeki nokta → kamyon çerçevesi
 // Harita değişimi: dağ yolunda düz yolun nesneleri gizlenir, dağ sahnesi (ilk seferde kurulur) görünür.
@@ -291,7 +314,7 @@ export function draw(V, dt) {
   rainK += ((t.rn && t.s === 'run' ? 1 : 0) - rainK) * 0.04; scene.fog.color.copy(SIS.renk).lerp(GRAY, rainK); scene.background.copy(SIS.gok).lerp(GRAY, rainK); scene.fog.near = SIS.near - 45 * rainK; scene.fog.far = SIS.far - 140 * rainK; // haritanın sisi (dağda gün batımı pusu)
   rainP.visible = rainK > 0.1; if (rainP.visible) { const a = rainP.geometry.attributes.position; for (let i = 1; i < a.array.length; i += 3) { a.array[i] -= dt * 26; if (a.array[i] < 0) a.array[i] += 16; } a.needsUpdate = true; }
   polPark.forEach((g, i) => (g.visible = !qu[i])); oilM.forEach((m, i) => { const o = V.ol[i]; m.visible = !!o; if (o) m.position.set(o[0], 0.03, o[1]); });
-  if (net.isHost) { cT.X = t.X; cT.Z = t.Z; cT.th = t.th; } else { cT.th += (t.th - cT.th) * 0.25; cT.X += Math.sin(cT.th) * t.v * dt; cT.Z += Math.cos(cT.th) * t.v * dt; cT.X += (t.X - cT.X) * 0.15; cT.Z += (t.Z - cT.Z) * 0.15; if (Math.abs(t.Z - cT.Z) > 30) { cT.X = t.X; cT.Z = t.Z; } }
+  if (net.isHost) { const { yeni, oran } = durumAkisi(V); if (yeni || !kamA.ok) { Object.assign(kamA, kamS, { ok: 1 }); Object.assign(kamS, { X: t.X, Z: t.Z, th: t.th }); } if (Math.abs(kamS.Z - kamA.Z) > 5) Object.assign(kamA, kamS); /* sonsuz yol başa sardı */ cT.X = kamA.X + (kamS.X - kamA.X) * oran; cT.Z = kamA.Z + (kamS.Z - kamA.Z) * oran; cT.th = kamA.th + (kamS.th - kamA.th) * oran; } else { cT.th += (t.th - cT.th) * 0.25; cT.X += Math.sin(cT.th) * t.v * dt; cT.Z += Math.cos(cT.th) * t.v * dt; cT.X += (t.X - cT.X) * 0.15; cT.Z += (t.Z - cT.Z) * 0.15; if (Math.abs(t.Z - cT.Z) > 30) { cT.X = t.X; cT.Z = t.Z; } }
   pivot.rotation.y = -cT.th; world.position.set(-cT.X, -yH(cT.Z) - yanY(), -cT.Z); pivot.rotation.x = HARITA ? Math.atan((yH(cT.Z + 4.5) - yH(cT.Z - 6.5)) / 11) : 0; /* yokuş: dünya kamyona göre düzleşir (kamyon ön ve arka tekerleriyle yola basar) */
   pivot.rotation.order = 'ZXY'; pivot.rotation.z = t.du ? -t.du[1] : 0; if (t.du) world.position.y += t.du[0]; // uçurumdan düşüş: kamyon devrilir ve dünyanın dikeyinde düşer (dünya ters yönde yükselir) // dağ: dünya yükselir, yokuşta burun yukarı
   wheels.forEach((w, i) => { w.rotation.x += t.v * dt / 0.55; w.scale.x = w.scale.z = t.fl[i] ? 0.42 : 0.55; w.position.y = t.fl[i] ? 0.42 : 0.55; w.material.color.setHex(t.fl[i] ? 0x8a2a1e : 0x222222); });
@@ -308,10 +331,10 @@ export function draw(V, dt) {
   nozzle.visible = ks > 0; nozzle.position.set(V.n[0], V.n[1], V.n[2]);
   if (hose) { scene.remove(hose); hose.geometry.dispose(); hose = null; }
   if (ks > 0) { const a = new THREE.Vector3(kx, 2, kz + 1), b = nozzle.position, pts = []; const sag = Math.max(0.1, (7.5 - a.distanceTo(b)) * 0.18); for (let i = 0; i <= 6; i++) { const u = i / 6; pts.push(a.clone().lerp(b, u).add(new THREE.Vector3(0, -Math.sin(u * Math.PI) * sag, 0))); } hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, 0.06, 6), hoseMat); scene.add(hose); }
-  const me = V.p.find((p) => p.id === net.myId), seen = new Set();
+  const me = V.p.find((p) => p.id === net.myId), seen = new Set(), { yeni, oran } = durumAkisi(V);
   for (const p of V.p) {
     seen.add(p.id); let o = pm.get(p.id); if (o && o.c !== p.c) { scene.remove(o.g); if (o.rig) scene.remove(o.rig.root); pm.delete(p.id); delete RP[p.id]; o = null; } /* lobide karakter değişti */ if (!o) { o = playerMesh(p.c); o.c = p.c; pm.set(p.id, o); o.body.visible = false; o.s.forEach((m) => (m.visible = false)); o.l.forEach((m) => (m.visible = false)); /* model yüklenene dek eski kutu karakter görünmesin */ if (p.bt) { add(o.body, SG, M(0x111111), 0, 1.03, 0.01, 0.265, 0.3, 0.265); add(o.body, BG, new THREE.MeshBasicMaterial({ color: 0xffffff }), 0, 1.07, 0.25, 0.26, 0.05, 0.05); } makeRig(p.c, scene, p.bt ? 'haydut' : p.yd ? 'seyirci' : null, BOY).then((r) => { if (!r) { o.body.visible = true; o.s.forEach((m) => (m.visible = true)); o.l.forEach((m) => (m.visible = true)); return; } /* model yüklenemezse kutu karakter */ if (pm.get(p.id) !== o) { scene.remove(r.root); return; } levyeTak(r); o.rig = r; o.body.visible = false; o.s.forEach((m) => (m.visible = false)); o.l.forEach((m) => (m.visible = false)); }); o.tagAd = etiketYazi(p); o.tag = isimEtiketi(o.tagAd, etiketRenk(p)); if (p.yd) o.tag.scale.set(2.1, 0.525, 1); /* yayında okunsun: seyirci adı büyük */ o.g.add(o.tag); RP[p.id] = Float32Array.from(p.P); }
-    const P = RP[p.id]; for (let i = 0; i < 21; i++) P[i] = net.isHost || p.s || Math.abs(p.P[i] - P[i]) > 3 ? p.P[i] : P[i] + (p.P[i] - P[i]) * 0.4;
+    const P = RP[p.id]; araDeger(o, p, P, yeni, oran);
     o.g.visible = !p.d;
     const B = o.body; B.position.set(P[0], P[1], P[2]); v1.set(P[6] - P[0], P[7] - P[1], P[8] - P[2]); if (v1.lengthSq() < 1e-6) v1.set(0, 1, 0); B.quaternion.setFromUnitVectors(UP, v1.normalize()).multiply(qY.setFromAxisAngle(UP, p.y));
     o.s.forEach((m, k) => m.position.set(P[9 + k * 3], P[10 + k * 3], P[11 + k * 3])); o.s[2].rotation.y = o.s[3].rotation.y = p.y;
