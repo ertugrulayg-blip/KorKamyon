@@ -12,7 +12,8 @@ const PORT = 8791, OUT = path.join(__dirname, 'out'); fs.mkdirSync(OUT, { recurs
   const ev = (f, a) => p.evaluate(f, a), bekle = (ms) => p.waitForTimeout(ms), shot = (n) => p.screenshot({ path: path.join(OUT, n + '.png') });
   try {
     await p.goto(`http://localhost:${PORT}/?debug&tek&kalite=0`); await bekle(1200); await p.click('#kur'); await bekle(1500);
-    ok('tuş rehberi ilk açılışta görünür', await olana(() => !document.getElementById('tuslar').classList.contains('kapali')));
+    await bekle(600); ok('tuş rehberi kendiliğinden açılmaz', await ev(() => document.getElementById('tuslar').classList.contains('kapali')));
+    await p.keyboard.press('KeyH'); ok('H tuşu rehberi açar', await olana(() => !document.getElementById('tuslar').classList.contains('kapali')));
     await p.keyboard.press('Escape'); await p.keyboard.press('KeyO'); ok('ayarlar paneli açılır', await olana(() => !document.getElementById('ayar').classList.contains('kapali')));
     await ev(() => G.mkPlayer('misafir', 'Misafir')); await bekle(800); ok('oyuncu listesinde çıkar düğmesi', await olana(() => !!document.querySelector('#oyuncular .cikar')));
     await ev(() => G.kick('misafir')); ok('oyuncu çıkarıldı', await olana(() => !G.players.has('misafir'))); await p.keyboard.press('Escape');
