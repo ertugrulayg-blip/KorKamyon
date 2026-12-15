@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#101418">
+<title>Road Hogs — Kumanda</title>
+<!-- Yayın kumandası: oyunun ayarlarındaki "Telefon kumandası" linkiyle açılır (#anahtar). Oyuna PeerJS ile bağlanır,
+     sahte seyirci olayları ve seslendirilecek sözler yollar. Oyun tarafı: src/kumanda.js. -->
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#101418;color:#e8ecf3;font:15px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;padding:12px 12px 40px;max-width:560px;margin:auto}
+  h1{font-size:19px;margin:4px 0 10px;display:flex;align-items:center;gap:8px}
+  h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#ffe14d;margin:18px 0 8px}
+  .durum{border-radius:10px;padding:8px 10px;background:#1d2433;font-size:13px;margin-bottom:6px}
+  .durum.ok{border-left:4px solid #45c46b}.durum.bekle{border-left:4px solid #ffb02e}.durum.hata{border-left:4px solid #ff5a5f}
+  .oyun{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}.oyun span{background:#1d2433;border-radius:8px;padding:3px 8px}.oyun .k{background:#5a1f22}
+  .ad{display:flex;gap:6px}
+  input,textarea{flex:1;width:100%;background:#1d2433;color:#fff;border:2px solid #39445a;border-radius:10px;padding:9px 10px;font:inherit}
+  textarea{min-height:64px;resize:vertical}
+  .izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+  button{border:0;border-radius:12px;padding:12px 8px;font:700 15px system-ui,sans-serif;color:#fff;background:#2b3448;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  button:active{transform:scale(.96);filter:brightness(1.25)}
+  button small{display:block;font-weight:500;font-size:11px;color:#c7cedb;margin-top:2px}
+  .iyi{background:#1f6f43}.kotu{background:#8a2a2e}.altin{background:#7a5a12}.mavi{background:#24508a}
+  .kucuk{padding:8px 10px;font-size:13px;border-radius:9px}
+  .soz{display:flex;gap:6px;margin-bottom:6px}.soz button:first-child{flex:1;text-align:left;font-weight:600}
+  .satir{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+  .not{font-size:12px;color:#9aa4b5;margin-top:6px}
+  #bildiri{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#e8ecf3;color:#101418;font-weight:700;border-radius:20px;padding:8px 16px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}
+  #bildiri.goster{opacity:1}
+  label{display:flex;align-items:center;gap:6px;font-size:14px}
+  input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:#d8432f}
+</style>
+</head>
+<body>
+<h1>🚚 <span data-t="baslik"></span></h1>
+<div id="durum" class="durum bekle"></div>
+<div id="oyun" class="oyun"></div>
+
+<h2 data-t="kimden"></h2>
+<div class="ad"><input id="ad" type="text" maxlength="14" autocomplete="off" spellcheck="false"><button id="zar" class="kucuk" title="🎲">🎲</button></div>
+<div class="not" data-t="kimdenNot"></div>
+
+<h2 data-t="yardim"></h2>
+<div class="izgara">
+  <button class="iyi" data-g="hediye" data-h="gul" data-adet="1">🌹 <span data-t="gul"></span><small data-t="gulNot"></small></button>
+  <button class="iyi" data-g="hediye" data-h="gul" data-adet="5">🌹×5 <span data-t="gul"></span><small data-t="gul5Not"></small></button>
+  <button class="altin" data-g="hediye" data-h="buyuk">💎 <span data-t="buyuk"></span><small data-t="buyukNot"></small></button>
+  <button class="mavi" data-g="takip">➕ <span data-t="takip"></span><small data-t="takipNot"></small></button>
+  <button class="mavi" data-g="begeni" data-adet="100">❤ 100<small data-t="begeniNot"></small></button>
+  <button class="mavi" data-g="paylas">🔁 <span data-t="paylas"></span><small data-t="paylasNot"></small></button>
+  <button class="iyi" data-g="hediye" data-h="parmak">🫰 <span data-t="kurtar"></span><small data-t="kurtarNot"></small></button>
+  <button class="mavi" data-g="yorum" data-metin="şezlong">🏖 <span data-t="sezlong"></span><small data-t="sezlongNot"></small></button>
+</div>
+
+<h2 data-t="bela"></h2>
+<div class="izgara">
+  <button class="kotu" data-g="yorum" data-metin="yak">🔥 <span data-t="yangin"></span></button>
+  <button class="kotu" data-g="yorum" data-metin="polis">🚓 <span data-t="polis"></span></button>
+  <button class="kotu" data-g="yorum" data-metin="haydut">🥷 <span data-t="haydut"></span></button>
+</div>
+
+<h2 data-t="deneme"></h2>
+<div class="izgara">
+  <button data-g="dene" data-is="hasar">🔧 <span data-t="hasar"></span><small data-t="hasarNot"></small></button>
+  <button data-g="dene" data-is="lastik">🛞 <span data-t="lastik"></span><small data-t="lastikNot"></small></button>
+</div>
+
+<h2 data-t="seslendir"></h2>
+<textarea id="metin" maxlength="200"></textarea>
+<div class="satir"><button id="oku" class="iyi kucuk">🔊 <span data-t="oku"></span></button><button id="ekle" class="kucuk" data-t="ekle"></button><button id="sus" class="kucuk" data-t="sus"></button>
+  <label><input id="konus" type="checkbox"> <span data-t="olayOku"></span></label></div>
+<h2 data-t="hazir"></h2>
+<div id="sozler"></div>
+<div class="not" data-t="hazirNot"></div>
+
+<div id="bildiri"></div>
+<script src="lib/peerjs.min.js"></script>
+<script>
+(() => {
+  const TR = {
+    baslik: 'Yayın kumandası', kimden: 'Kimin adına', kimdenNot: 'Oyunda bu ad görünür ve seslendirilir. Boşsa rastgele bir ad seçilir.',
+    yardim: 'Seyirci yardımı', gul: 'Gül', gulNot: 'yardımcı gelir, tamir eder', gul5Not: 'daha uzun yardım', buyuk: 'Büyük hediye', buyukNot: 'süper yardım',
+    takip: 'Takip', takipNot: 'belayı bitirir', begeniNot: 'beğeni, benzin', paylas: 'Paylaşım', paylasNot: 'tamir', kurtar: 'Kurtar', kurtarNot: 'yangın, polis, haydut gider',
+    sezlong: 'Şezlong', sezlongNot: 'seyirci uzanır', bela: 'Bela (yorum)', yangin: 'Yangın', polis: 'Polis', haydut: 'Haydut',
+    deneme: 'Deneme', hasar: 'Hasar ver', hasarNot: 'yardımcı tamire koşsun', lastik: 'Lastik patlat', lastikNot: 'yardımcı değiştirsin',
+    seslendir: 'Seslendir', oku: 'Oku', ekle: '＋ Hazırlara ekle', sus: '⏹ Sus', olayOku: 'Olayları oku',
+    hazir: 'Hazır sözler', hazirNot: 'Dokununca oyunda okunur. Uzun basınca (ya da ✕) silinir. Bu telefonda saklanır.',
+    d_baglaniyor: 'Oyuna bağlanılıyor…', d_bagli: 'Oyuna bağlı', d_yok: 'Oyun bulunamadı: bilgisayarda oyun açık mı?', d_kopuk: 'Bağlantı koptu, yeniden deneniyor…', d_anahtar: 'Link eksik. Oyunun Ayarlar → Telefon kumandası bölümündeki linki aç.',
+    s_lobby: 'Lobide', s_run: 'Oyun sürüyor', s_over: 'Oyun bitti', s_win: 'Hedefe vardınız 🏁', s_yok: 'Oyunda oda sahibi değilsin',
+    benzin: 'Benzin', hasarK: 'Hasar', lastikK: 'patlak', ates: '🔥 Yangın', polisK: '🚓 Polis', haydutK: '🥷 Haydut', yardimcilar: 'Yardımda',
+    gitti: 'Gönderildi', u_oyunYok: 'Oyun başlamamış: olay lobideyken bekler ya da işlenmez', u_sahipDegil: 'Oyunda oda sahibi değilsin', silSor: 'Bu söz silinsin mi?',
+    sozler: ['Hoş geldiniz! Kamyon yola çıkıyor!', 'Gül için çok teşekkürler!', 'Takip etmeyi unutmayın!', 'Kamyon yanıyor, yardım edin!', 'Polis peşimizde, gaz gaz!', 'Beğenileri patlatın, benzin bitiyor!', 'Haydut kasada! Levyeyi kapan gelsin!', 'Bu yayın efsane oldu!'],
+  };
+  const EN = {
+    baslik: 'Stream remote', kimden: 'On behalf of', kimdenNot: 'This name appears in the game and is read aloud. Empty means a random name.',
+    yardim: 'Viewer help', gul: 'Rose', gulNot: 'a helper comes and repairs', gul5Not: 'longer help', buyuk: 'Big gift', buyukNot: 'super help',
+    takip: 'Follow', takipNot: 'ends trouble', begeniNot: 'likes, fuel', paylas: 'Share', paylasNot: 'repair', kurtar: 'Rescue', kurtarNot: 'fire, police, bandit gone',
+    sezlong: 'Sunbed', sezlongNot: 'viewer lies down', bela: 'Trouble (comment)', yangin: 'Fire', polis: 'Police', haydut: 'Bandit',
+    deneme: 'Test', hasar: 'Damage', hasarNot: 'a helper runs to repair', lastik: 'Burst tyre', lastikNot: 'a helper changes it',
+    seslendir: 'Read aloud', oku: 'Read', ekle: '＋ Add to presets', sus: '⏹ Stop', olayOku: 'Read events',
+    hazir: 'Preset lines', hazirNot: 'Tap to have it read in the game. Long press (or ✕) to delete. Saved on this phone.',
+    d_baglaniyor: 'Connecting to the game…', d_bagli: 'Connected to the game', d_yok: 'Game not found: is it open on the computer?', d_kopuk: 'Connection lost, retrying…', d_anahtar: 'The link is incomplete. Open the link from the game\'s Settings → Phone remote.',
+    s_lobby: 'In the lobby', s_run: 'Game running', s_over: 'Game over', s_win: 'You made it 🏁', s_yok: 'You are not the host in the game',
+    benzin: 'Fuel', hasarK: 'Damage', lastikK: 'flat', ates: '🔥 Fire', polisK: '🚓 Police', haydutK: '🥷 Bandit', yardimcilar: 'Helping',
+    gitti: 'Sent', u_oyunYok: 'The game has not started: events wait in the lobby or are skipped', u_sahipDegil: 'You are not the host in the game', silSor: 'Delete this line?',
+    sozler: ['Welcome! The truck is hitting the road!', 'Thank you so much for the Rose!', 'Don\'t forget to follow!', 'The truck is on fire, help!', 'The police are on our tail, floor it!', 'Smash that like button, we are running out of fuel!', 'A bandit is on the truck! Grab the crowbar!', 'This stream is legendary!'],
+  };
+  const D = (navigator.language || 'tr').toLowerCase().startsWith('tr') ? TR : EN;
+  document.documentElement.lang = D === TR ? 'tr' : 'en';
+  for (const el of document.querySelectorAll('[data-t]')) el.textContent = D[el.dataset.t];
+  document.title = 'Road Hogs — ' + D.baslik;
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- kimin adına ----------
+  const ADLAR = ['Ayşe', 'Mehmet', 'kamyoncu42', 'Zeynep', 'Ali_Reis', 'Elif', 'Burak', 'Selin', 'tirci_34', 'Deniz'];
+  const adKutu = $('ad'); adKutu.value = localStorage.getItem('kkk-ad') || ''; adKutu.placeholder = '🎲';
+  adKutu.oninput = () => localStorage.setItem('kkk-ad', adKutu.value);
+  $('zar').onclick = () => { adKutu.value = ADLAR[(Math.random() * ADLAR.length) | 0]; localStorage.setItem('kkk-ad', adKutu.value); };
+  const kim = () => adKutu.value.trim() || ADLAR[(Math.random() * ADLAR.length) | 0];
+
+  // ---------- bildiri ----------
+  let bT = 0; const bildir = (m) => { const b = $('bildiri'); b.textContent = m; b.classList.add('goster'); clearTimeout(bT); bT = setTimeout(() => b.classList.remove('goster'), 1600); };
+
+  // ---------- bağlantı ----------
+  const parca = location.hash.slice(1).split('&'), anahtar = parca[0], PO = parca.includes('yerel') ? { host: 'localhost', port: 9000, path: '/kk', secure: false } : {};
+  const durumEl = $('durum');
+  const durumYaz = (k, sinif) => { durumEl.textContent = D['d_' + k]; durumEl.className = 'durum ' + sinif; };
+  let peer = null, conn = null, sonVeri = 0, deneT = 0;
+  function baglan() {
+    if (!anahtar) return durumYaz('anahtar', 'hata');
+    clearTimeout(deneT); durumYaz(conn ? 'kopuk' : 'baglaniyor', 'bekle');
+    if (!peer || peer.destroyed) { peer = new Peer(PO); peer.on('error', (e) => { if (e.type === 'peer-unavailable') { durumYaz('yok', 'hata'); tekrar(4000); } else if (e.type !== 'disconnected') tekrar(4000); }); peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} }); }
+    const ac = () => {
+      const c = peer.connect('kk-kumanda-' + anahtar, { serialization: 'json', reliable: true }); conn = c;
+      c.on('open', () => { if (conn === c) { durumYaz('bagli', 'ok'); sonVeri = Date.now(); } });
+      c.on('data', (d) => { if (conn === c) veri(d); });
+      c.on('close', () => { if (conn === c) { durumYaz('kopuk', 'bekle'); tekrar(2000); } });
+    };
+    if (peer.open) ac(); else peer.once('open', ac);
+  }
+  const tekrar = (ms) => { clearTimeout(deneT); deneT = setTimeout(baglan, ms); };
+  setInterval(() => { if (conn && conn.open && Date.now() - sonVeri > 5000) { try { conn.close(); } catch (e) {} conn = null; baglan(); } }, 2000); // oyun 5 sn sessizse yeniden bağlan
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !(conn && conn.open)) baglan(); }); // telefon uykudan dönünce
+  const gonder = (m) => { if (!conn || !conn.open) { bildir(D.d_yok); return false; } conn.send(m); if (navigator.vibrate) navigator.vibrate(15); return true; };
+
+  // ---------- oyundan gelen durum ----------
+  const konusKutu = $('konus');
+  function veri(d) {
+    sonVeri = Date.now();
+    if (d.t === 'uyari') return bildir(D['u_' + d.k] || d.k);
+    if (d.t !== 'd') return;
+    konusKutu.checked = !!d.konus;
+    const o = $('oyun'), p = [`<span>${D['s_' + d.s] || d.s}</span>`];
+    if (d.s === 'run' && d.f !== undefined) {
+      p.push(`<span class="${d.f < 25 ? 'k' : ''}">⛽ ${D.benzin} %${d.f}</span>`, `<span class="${d.h > 50 ? 'k' : ''}">🔧 ${D.hasarK} ${d.h}</span>`, `<span>📍 ${d.m}/${d.hd} m</span>`);
+      if (d.l) p.push(`<span class="k">🛞 ${d.l} ${D.lastikK}</span>`);
+      if (d.y) p.push(`<span class="k">${D.ates}</span>`); if (d.p) p.push(`<span class="k">${D.polisK}</span>`); if (d.b) p.push(`<span class="k">${D.haydutK}</span>`);
+      if (d.yd && d.yd.length) p.push(`<span>🙋 ${D.yardimcilar}: ${d.yd.map((x) => x.replace(/[<>&]/g, '')).join(', ')}</span>`);
+    }
+    o.innerHTML = p.join('');
+  }
+  konusKutu.onchange = () => gonder({ t: 'konus', acik: konusKutu.checked });
+
+  // ---------- olay düğmeleri ----------
+  for (const b of document.querySelectorAll('button[data-g]')) b.onclick = () => {
+    const g = b.dataset.g, m = { t: g, ad: kim() };
+    if (b.dataset.h) m.h = b.dataset.h; if (b.dataset.adet) m.adet = +b.dataset.adet; if (b.dataset.metin) m.metin = b.dataset.metin; if (b.dataset.is) m.is = b.dataset.is;
+    if (gonder(m)) bildir(D.gitti + ': ' + b.textContent.replace(/\s+/g, ' ').trim().split(' ').slice(0, 3).join(' '));
+  };
+
+  // ---------- seslendirme ----------
+  const metin = $('metin');
+  $('oku').onclick = () => { const m = metin.value.trim(); if (m && gonder({ t: 'soyle', metin: m })) bildir('🔊'); };
+  $('sus').onclick = () => gonder({ t: 'sus' });
+  const sozAl = () => { try { const x = JSON.parse(localStorage.getItem('kkk-sozler')); if (Array.isArray(x)) return x; } catch (e) {} return D.sozler.slice(); };
+  let sozler = sozAl();
+  const kaydet = () => localStorage.setItem('kkk-sozler', JSON.stringify(sozler));
+  function ciz() {
+    const el = $('sozler'); el.innerHTML = '';
+    sozler.forEach((s, i) => {
+      const r = document.createElement('div'); r.className = 'soz';
+      const b = document.createElement('button'); b.className = 'kucuk'; b.textContent = '🔊 ' + s; b.onclick = () => { if (gonder({ t: 'soyle', metin: s })) bildir('🔊'); };
+      let uzun = 0; b.addEventListener('touchstart', () => { uzun = setTimeout(() => sil(i), 700); }, { passive: true }); b.addEventListener('touchend', () => clearTimeout(uzun)); b.addEventListener('touchmove', () => clearTimeout(uzun), { passive: true });
+      const x = document.createElement('button'); x.className = 'kucuk'; x.textContent = '✕'; x.onclick = () => sil(i);
+      r.append(b, x); el.appendChild(r);
+    });
+  }
+  function sil(i) { if (confirm(D.silSor + '\n\n' + sozler[i])) { sozler.splice(i, 1); kaydet(); ciz(); } }
+  $('ekle').onclick = () => { const m = metin.value.trim(); if (!m) return; sozler.unshift(m.slice(0, 200)); kaydet(); ciz(); metin.value = ''; };
+  ciz(); baglan();
+})();
+</script>
+</body>
+</html>

@@ -59,7 +59,8 @@ export function asamaSec(lv) { if (T.state === 'lobby' && lv >= 0 && (lv <= oyun
 export function puan(pl, n, k) { if (!pl || pl.bot || pl.yd || T.state !== 'run') return; /* haydut ve seyirci yardımcıları puan almaz */ pl.puan = (pl.puan || 0) + n; if (k) pl.ist[k] = (pl.ist[k] || 0) + 1; }
 const surucu = () => [...players.values()].find((p) => p.seat === 1);
 function carpti(ceza = 30) { const d = surucu(); if (d) { puan(d, -ceza, 'carpma'); d.sure.temiz = 0; } }
-export const say = (kod, a) => { T.msg = a === undefined ? kod : kod + '|' + a; T.msgT = 3.5; };
+export const sayDinle = []; // ekran mesajlarını dinleyenler (ör. seslendirme, konus.js)
+export const say = (kod, a) => { T.msg = a === undefined ? kod : kod + '|' + a; T.msgT = 3.5; for (const f of sayDinle) f(T.msg); };
 
 export const R = [0.25, 0.3, 0.25, 0.13, 0.13, 0.15, 0.15].map((r) => r * BOY); // kalça, göğüs, kafa, sol el, sağ el, sol ayak, sağ ayak
 export const OFF = [[0, 0, 0], [0, 0.4, 0], [0, 0.76, 0], [0.35, 0.2, 0], [-0.35, 0.2, 0], [0.15, -0.5, 0], [-0.15, -0.5, 0]].map((o) => o.map((v) => v * BOY));
