@@ -56,3 +56,5 @@ kasadakiler lastik, yakıt, hasar, yangın, haydut ve polisle uğraşır. Hedef:
 - Kod sıkışık yazılmıştır (uzun satırlar). Yeni kodu okunur yaz; eskisini dokunduğun yerde aç.
 
 - Yayın kipinde oyun seyirciye yazı göstermez: üst uyarı/ipucu kartları (`#tt`) kaldırıldı, seyirci mesajları (`tt…`) ve yardımcıların yaptıkları ekranın ortasına yazılmaz (`ekrandaGizli`, hud.js). Mesaj kodları yine gelir (ses, sarsıntı, seslendirme). Yayıncı bu yazıları TikFinity ile ekler; seyirci kendini yardımcının kafasındaki adından tanır.
+- Oyun hep sonsuz yolda başlar (`oyun.lv = SONSUZ`); lobide aşama seçimi yok. Aşamalar (`ASAMA`) kodda duruyor, yalnız deneme/test için `asamaSec` ile seçilir.
+- Ekranda sağ altta yalnız küçük 🎥 ve ⚙ düğmeleri var. Arkadaş davet et, Sohbete katıl ve Tuşlar düğmeleri Ayarlar panelinin başında; tuş rehberi kendiliğinden açılmaz (H tuşu da açar).
