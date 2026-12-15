@@ -5,6 +5,7 @@ import { mikKipi, mikSec, mikrofonlar, sesModu, sesleriUygula } from './sohbet.j
 import { kaliteUygula } from './scene.js';
 import { $, COL } from './world.js';
 import { TOUCH } from './input.js';
+import { oyun } from './sim.js';
 import { TIKFINITY, TT, baglan, deneme, kayitli, kes, masaustu, ttDegisince } from './tiktok.js';
 
 let getV = () => null, kickFn = null;
@@ -87,6 +88,14 @@ export function initPanel(opts) {
     const g = document.createElement('div'); g.className = 'kay'; g.innerHTML = `<span>${L('grafik')}</span><div class="kip"></div>`; s.appendChild(g);
     for (const k of [0, 1, 2]) { const b = document.createElement('button'); b.textContent = L('kalite' + k); b.className = ui.kalite === k ? 'secili' : ''; b.onclick = () => { kaliteUygula(k); sesler(); }; g.lastChild.appendChild(b); }
     const n = document.createElement('div'); n.className = 'not'; n.textContent = L('grafikNot'); s.appendChild(n);
+    // kamyon kendi gitsin: şoför koltuğu boşken (yalnız oda sahibinin ayarı geçerli; TikTok yayınında hep açık)
+    const ot = document.createElement('div'); ot.className = 'kay'; ot.innerHTML = `<span>${L('otoAyar')}</span><div class="kip"></div>`; s.appendChild(ot);
+    for (const v of [true, false]) {
+      const b = document.createElement('button'); b.textContent = L(v ? 'acik' : 'kapali'); b.className = oyun.oto === v ? 'secili' : '';
+      b.onclick = () => { oyun.oto = v; try { localStorage.setItem('kk-oto', v ? '1' : '0'); } catch (e) {} sesler(); };
+      ot.lastChild.appendChild(b);
+    }
+    const on = document.createElement('div'); on.className = 'not'; on.textContent = L('otoNot'); s.appendChild(on);
     // kan efekti (levye darbelerinde)
     const kn = document.createElement('div'); kn.className = 'kay'; kn.innerHTML = `<span>${L('kanAyar')}</span><div class="kip"></div>`; s.appendChild(kn);
     for (const v of [true, false]) { const b = document.createElement('button'); b.textContent = L(v ? 'acik' : 'kapali'); b.className = ui.kan === v ? 'secili' : ''; b.onclick = () => { ui.kan = v; try { localStorage.setItem('kk-kan', v ? '1' : '0'); } catch (e) {} sesler(); }; kn.lastChild.appendChild(b); } };
