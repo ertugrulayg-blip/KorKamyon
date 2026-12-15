@@ -17,4 +17,5 @@ contextBridge.exposeInMainWorld('tiktok', {
   baglan: (ad) => ipcRenderer.invoke('tiktok:baglan', ad),
   kes: () => ipcRenderer.invoke('tiktok:kes'),
   olay: (f) => ipcRenderer.on('tiktok:olay', (e, o) => f(o)),
+  pencere: (dikey) => ipcRenderer.invoke('pencere:yon', dikey), // dikey yayın penceresi (9:16)
 });

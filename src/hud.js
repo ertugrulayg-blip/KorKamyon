@@ -20,18 +20,38 @@ const duman = Array.from({ length: 14 }, () => { const m = add(scene, SG, new TH
 function isimEtiketi(ad, renk) { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.font = '900 36px system-ui,Arial'; { const w = g.measureText(ad).width; if (w > 236) g.font = '900 ' + Math.floor((36 * 236) / w) + 'px system-ui,Arial'; } /* uzun ad sığsın */ g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 7; g.strokeStyle = '#000'; g.strokeText(ad, 128, 34); g.fillStyle = renk; g.fillText(ad, 128, 34);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, fog: false })); s.scale.set(1.5, 0.375, 1); s.renderOrder = 6; return s; }
 // başın üstündeki yazı: haydut, seyirci yardımcısı (hediye atanın adı ve yaptığı iş) ya da oyuncunun adı
-const etiketYazi = (p) => (p.bt ? L('haydutAd') : p.yd ? (p.n ? '🎁 ' + p.n + (p.is ? ' ' + p.is : '') : L('seyirciBos')) : p.n);
+const etiketYazi = (p) => (p.bt ? (p.n && p.n !== 'HAYDUT' ? '🥷 ' + p.n : L('haydutAd')) : p.yd ? (p.n ? '🎁 ' + p.n + (p.is ? ' ' + p.is : '') : '') : p.n);
 const etiketRenk = (p) => (p.bt ? '#ff5a5f' : p.yd ? (p.n ? '#ff5c8a' : '#8fe9ff') : '#' + COL[p.c % 4].toString(16).padStart(6, '0'));
-// TikTok yayın kipi: kalp sayacı, görevdeki yardımcılar ve son hediyeler (sol ortada)
+// TikTok yayın kipi: bela çıkınca üst ortada uyarı (kim çıkardı, beğeni ya da takiple nasıl biter, beğeni çubuğu).
+// Benzin %50 altına inince beğeni çağrısı. Sorun yokken tek satırlık ipucu döner. Hediyeler ekranda anlatılmaz.
 let ttIz = '';
+function ttUyarilar(V) {
+  const t = V.T, [kalp, esik, , , , bela = ['', '', '']] = t.tt, u = [], fiil = L('ttc_kurtar');
+  if (t.s !== 'run') return u;
+  const kurtar = (tur, baslik, kim) => u.push({ tur, baslik, kim, eylem: L('ttc_kurtarE', fiil[tur]), dolu: kalp / esik });
+  if (V.fr) kurtar('yangin', L('ttc_yangin'), bela[0]);
+  if (V.p.some((p) => p.bt && !p.d)) kurtar('haydut', L('ttc_haydut'), bela[2]);
+  if (V.q[0] === 1 || V.q[0] === 2) kurtar('polis', L('ttc_polis'), bela[1]);
+  if (t.f < 50) u.push({ tur: 'benzin', baslik: L('ttc_benzin', Math.max(0, Math.round(t.f))), eylem: L('ttc_benzinE') });
+  return u.slice(0, 2);
+}
 function ttCiz(V) {
-  const t = V.T.tt, el = $('tt');
-  if (!t || V.T.s === 'lobby') { if (ttIz) { ttIz = ''; el.style.display = 'none'; } return; }
-  const [kalp, esik, akis] = t, yd = V.p.filter((p) => p.yd && p.n);
-  const kac = (s) => String(s).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';'); // seyirci adları HTML olarak yorumlanmasın
-  let h = `<div class="kalp">${L('ttKalp', kalp, esik)}<i><b style="width:${Math.min(100, (kalp / esik) * 100).toFixed(1)}%"></b></i></div>`;
-  for (const p of yd) h += `<div class="yd">🎁 ${kac(p.n)} ${p.is || ''} <small>${p.gs} ${L('sn')}</small></div>`;
-  for (const [tur, nick, metin] of akis) h += `<div class="ak">${tur === 'h' ? '🎁 ' + kac(nick) + ': ' + kac(metin) : tur === 't' ? L('ttAkisTakip', kac(nick)) : L('ttAkisPaylasim', kac(nick))}</div>`;
+  const t = V.T.tt, el = $('tt'), acik = !!t && V.T.s !== 'lobby';
+  document.body.classList.toggle('yayin', acik && V.T.s === 'run'); // yayın düzeni yalnız oyun sürerken (sonuç tablosu yerinde kalsın)
+  if (!acik) { if (ttIz) { ttIz = ''; el.style.display = 'none'; } return; }
+  const sez = t[4], belaT = t[6] || 0, kac = (s) => String(s).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';'); // seyirci adları HTML olarak yorumlanmasın
+  const uyari = ttUyarilar(V);
+  let h = '';
+  for (const c of uyari) {
+    const kim = c.kim ? ` <small>${L('ttc_kim', kac(c.kim))}</small>` : '';
+    const bar = c.dolu === undefined ? '' : `<i><b style="width:${Math.round(Math.min(1, c.dolu) * 100)}%"></b></i>`;
+    h += `<div class="cagri ${c.tur}"><div class="bas">${c.baslik}${kim}</div><div class="ey">${c.eylem}</div>${bar}</div>`;
+  }
+  if (!uyari.length) { // sorun yok: ipucu 7 sn'de bir değişir; bela ipucunda bekleme süresi
+    const ip = L('ttc_ipucu'), i = Math.floor(performance.now() / 7000) % ip.length;
+    h += `<div class="ipucu">${ip[i]}${i === 0 && belaT > 0 ? L('ttc_bekle', belaT) : ''}</div>`;
+  }
+  if (sez) h += `<div class="ipucu">${L('ttSezDurum', kac(sez[0]), sez[1], sez[2].map(kac).join(', '), sez[3])}</div>`;
   if (h !== ttIz) { ttIz = h; el.innerHTML = h; el.style.display = 'block'; }
 }
 // polis aracı darbe alınca: yaylar çöker, burnu dalar, sarsılır, kıvılcım saçar; hasarlıysa kaputtan duman tüter

@@ -1,5 +1,5 @@
 // Masaüstü sürümü (Electron): oyunu yerel bir sunucudan pencerede açar. Çalıştırma: npm run desktop
-const { app, BrowserWindow, session, Menu } = require('electron'), http = require('http'), fs = require('fs'), path = require('path');
+const { app, BrowserWindow, session, Menu, ipcMain, screen } = require('electron'), http = require('http'), fs = require('fs'), path = require('path');
 const KOK = path.join(__dirname, '..');
 const steam = require('./steam.cjs'); // Steam varsa lobi ve Steam üzerinden bağlantı; yoksa PeerJS
 steam.arayuzAc();
@@ -21,5 +21,17 @@ app.whenReady().then(() => {
     w.webContents.on('before-input-event', (e, k) => { if (k.type === 'keyDown' && k.key === 'F11') w.setFullScreen(!w.isFullScreen()); });
     w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   });
+});
+// TikTok yayını için pencereyi dikey (9:16, telefon ekranı gibi) ya da yatay (16:9) yapar.
+ipcMain.handle('pencere:yon', (e, dikey) => {
+  const w = BrowserWindow.fromWebContents(e.sender); if (!w) return false;
+  if (w.isFullScreen()) w.setFullScreen(false);
+  if (w.isMaximized()) w.unmaximize();
+  const alan = screen.getDisplayMatching(w.getBounds()).workArea;
+  if (dikey) {
+    const yukseklik = Math.round(alan.height * 0.92); // başlık çubuğuna yer kalsın
+    w.setMinimumSize(360, 500); w.setContentSize(Math.round((yukseklik * 9) / 16), yukseklik);
+  } else { w.setMinimumSize(800, 500); w.setContentSize(1280, 720); }
+  w.center(); return true;
 });
 app.on('window-all-closed', () => app.quit());

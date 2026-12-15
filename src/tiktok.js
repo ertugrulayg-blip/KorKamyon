@@ -4,7 +4,7 @@
 //  2) Yerel WebSocket köprüsü (web ve masaüstü): TikFinity masaüstü uygulaması açıkken ws://localhost:21213/ adresi.
 // Olay biçimleri: tiktok-live-connector 1.x/2.x ve TikFinity ({event, data}) — hepsi cevir() ile tek biçime indirilir.
 import { net } from './state.js';
-import { hediye, kalp, paylasim, takip, yayinKipi } from './seyirci.js';
+import { hediye, kalp, paylasim, takip, yayinKipi, yorum } from './seyirci.js';
 
 export const TT = { durum: 'kapali', hata: '', kaynak: '' }; // durum: kapali | baglaniyor | bagli | hata
 export const TIKFINITY = 'ws://localhost:21213/';
@@ -24,10 +24,11 @@ export function olay(tur, d) {
     const g = d.giftDetails || {}, x = d.extendedGiftInfo || {};
     const tip = g.giftType ?? d.giftType, bitti = d.repeatEnd === undefined || d.repeatEnd === true || d.repeatEnd === 1;
     if (tip === 1 && !bitti) return; // seri sürüyor: sonunu bekle
-    hediye({ nick, ad: g.giftName || x.name || d.giftName || '', adet: d.repeatCount || 1, elmas: g.diamondCount ?? x.diamond_count ?? d.diamondCount ?? 1 });
+    hediye({ nick, id: d.giftId, ad: g.giftName || x.name || d.giftName || '', adet: d.repeatCount || 1, elmas: g.diamondCount ?? x.diamond_count ?? d.diamondCount ?? 1 });
   } else if (tur === 'like') kalp(nick, d.likeCount || 1);
   else if (tur === 'follow') takip(nick);
   else if (tur === 'share') paylasim(nick);
+  else if (tur === 'chat') yorum(nick, d.comment);
 }
 
 // ---------- bağlantı ----------
@@ -70,4 +71,6 @@ export function deneme(tur) {
   else if (tur === 'buyuk') olay('gift', { user: { nickname: rastgele() }, giftDetails: { giftName: 'Galaxy', diamondCount: 1000, giftType: 2 }, repeatCount: 1 });
   else if (tur === 'kalp') olay('like', { user: { nickname: rastgele() }, likeCount: 100 });
   else if (tur === 'takip') olay('follow', { user: { nickname: rastgele() } });
+  else if (tur === 'paylas') olay('share', { user: { nickname: rastgele() } });
+  else if (tur === 'sezlong' || tur === 'yak' || tur === 'polis') olay('chat', { user: { nickname: rastgele() }, comment: { sezlong: 'şezlong!', yak: 'yak', polis: 'polis' }[tur] });
 }
