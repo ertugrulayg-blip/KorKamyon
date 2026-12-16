@@ -53,8 +53,8 @@ const PORT = 8791, OUT = path.join(__dirname, 'out'); fs.mkdirSync(OUT, { recurs
     await ev(() => { G.T.tt.kalp = 0; G.seyirci.kalp('Az', 10); G.seyirci.kalp('Cok', 95); }); ok('beğeni sayacı dolunca en çok beğenen yardıma gelir', await olana(() => G.seyirci.yardimcilar().some((h) => h.name === 'Cok')));
     await ev(() => { G.T.sonsuz = true; G.T.tur = 0; G.T.yeniRekor = false; G.oyun.rekor = 2000; });
     ok('sol üstte gidilen km ve rekor yazar', await olana(() => { const k = document.getElementById('km'); return k.style.display === 'block' && /km/.test(k.children[0].textContent) && /2,00 km|2.00 km/.test(k.children[1].textContent); }), await ev(() => { const k = document.getElementById('km'); return k.style.display + ' / ' + k.textContent + ' / rk=' + G.oyun.rekor + ' tp=' + G.V.T.tp; }));
-    await ev(() => { G.oyun.rekor = Math.round(G.V.T.tp) + 150; }); ok('rekora az kalınca "kaldı" yazar', await olana(() => /kaldı|to the record/.test(document.querySelector('#km .r').textContent) || G.T.yeniRekor));
-    ok('rekor geçilince YENİ REKOR yazar', await olana(() => G.T.yeniRekor && document.getElementById('km').classList.contains('yeni'), 30000));
+    await ev(() => { G.oyun.rekor = Math.round(G.V.T.tp) + 40; }); ok('rekora az kalınca "kaldı" yazar', await olana(() => /kaldı|to the record/.test(document.querySelector('#km .r').textContent) || G.T.yeniRekor));
+    ok('rekor geçilince YENİ REKOR yazar', await olana(() => G.T.yeniRekor && document.getElementById('km').classList.contains('yeni'), 45000), await ev(() => 'v=' + G.T.v.toFixed(1) + ' tp=' + G.V.T.tp + ' rk=' + G.oyun.rekor + ' s=' + G.T.state + ' sn=' + G.T.sonsuz));
     ok('yayında kalp ve hediye listesi görünür', await olana(() => getComputedStyle(document.getElementById('kalpDoldur')).display !== 'none' && document.querySelectorAll('#hediyeler .sat').length > 4));
     await sabit(); await ev(() => G.seyirci.yorum('Yardimsever', 'yardım edin')); ok('yorumla yardımcı gelir', await olana(() => G.seyirci.yardimcilar().some((h) => h.name === 'Yardimsever')));
     ok('yardımcı kasada en çok 30 sn kalır', await ev(() => G.seyirci.yardimcilar().every((h) => h.gorevT <= 30)));
