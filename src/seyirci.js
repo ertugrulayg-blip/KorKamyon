@@ -14,7 +14,7 @@ export const KALP_ESIK = 100; // bu kadar kalpte bir "kalp gücü" (en acil bela
 export const BELA_ARA = 30; // yorumla çıkan iki bela arasında en az bu kadar sn
 export const GUL_YAKIT = 5, GUL_YANGIN = 10; // her gül +%5 benzin; 10 gül biriktiğinde yangın söner (yangın yoksa hazır bekler)
 const KALP_YAKIT = 0.05; // kalp başına yakıt (%): 1000 kalp = %50
-const KASADA = 4; // kasada toplam kişi: gerçek oyuncular (şoför hariç) + yardımcılar
+const KASADA = 6; // (2026-12-16: 4 → 6) kasada toplam kişi: gerçek oyuncular (şoför hariç) + yardımcılar
 const SURE_TABAN = 20, SURE_ELMAS = 3, SURE_UST = 30; // görev süresi (sn): 20 + elmas × 3, en çok 30 sn (bir seyirci kasada 30 sn'den fazla durmaz)
 const BOS_GIT = 6; // işi kalmayan yardımcı bu kadar sn boş bekleyince görevini bitirip kasadan iner
 const YORUM_SURE = 15, YORUM_ARA = 30; // yorumla gelen yardımcının görev süresi; aynı seyircinin iki yardım yorumu arası (sn)
@@ -145,7 +145,7 @@ const BELA_KELIME = { // kucuk() biçiminde: ı → i
 const belaOlur = (is) => (is === 'yangin' ? !FIRE.on : is === 'polis' ? !HARITA && PC.st === 0 : is === 'engel' ? !HARITA : !BOT); // dağ yolunda polis ve engel yok
 const sezSira = []; let sezde = null; // sezde: { h (yardımcı), nick, t (kalan sn), yatti }
 // Kasada yalnız görevdeki (adı yazılı) yardımcılar durur: hediye gelince yenisi eklenir, görevi bitince kasadan kalkar.
-// En çok kapasite() kadar: tek başına yayın yapan şoförün arkasında 4, her gerçek oyuncu için bir eksik.
+// En çok kapasite() kadar: tek başına yayın yapan şoförün arkasında KASADA (6), her gerçek oyuncu için bir eksik.
 const kapasite = () => (T.tt.on && T.state !== 'lobby' ? Math.max(1, KASADA + 1 - gercekler().length) : 0);
 const bosYardimci = () => yardimcilar().find((q) => !q.name && !(sezde && sezde.h === q)) || (yardimcilar().length < kapasite() ? yardimciEkle() : null);
 export function yorum(nick, metin) {
