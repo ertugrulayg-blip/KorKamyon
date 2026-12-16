@@ -6,7 +6,7 @@ kasadakiler lastik, yakıt, hasar, yangın, haydut ve polisle uğraşır. Hedef:
 ## Çalışma düzeni
 - Proje sahibi yalnızca fikir ve geri bildirim verir; kod, görsel, ses, paketleme ve belgeler asistanın işidir.
 - Sahibi Türkçe yazar; yanıtlar Türkçe. Oyun Türkçe ve İngilizce (tarayıcı diline göre açılır, menüden ve ayarlardan değişir).
-- Değişiklikler dalda yapılır. `main`'e birleştirme (yayın) her seferinde sahibinin açık onayıyla olur.
+- Değişiklikler dalda yapılır. PR'ı asistan açar ve testler geçince `main`'e kendisi birleştirir; sahibine "PR'ı birleştir" diye iş bırakılmaz (sahibinin isteği, 2026-12-16). Birleştirdikten sonra derlemenin (`build`) geçtiğine ve `.exe`'nin çıktığına bakılır.
 - `main`'e birleşince web sürümü GitHub Pages'te, PC sürümü Releases sayfasında (`.exe`) kendiliğinden güncellenir.
 - Ücretli model/ses gerekiyorsa sahibine "şunu satın al" denir; o alır.
 - Asistan sesi duyamaz, oyunu "hissedemez", çok oyunculu deneyemez: bunlar sahibinin testine bırakılır ve açıkça söylenir.
