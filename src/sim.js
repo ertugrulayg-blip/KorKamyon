@@ -53,8 +53,9 @@ export const run0 = () => T.state === 'run';
 // Oyun mesajı: kod (ve isteğe bağlı parametre) olarak gönderilir; her oyuncu kendi dilinde görür (dil.js).
 // ---------- aşama ve puan ----------
 // oyun: oda sahibinin seçtiği aşama ve açılmış en yüksek aşama (tarayıcıda saklanır)
+export const REKOR_BASLANGIC = 2000; // ilk rekor (m): geçilene dek ekranda bu yazar (2026-12-16)
 export const oyun = { lv: 1, acik: (() => { try { return Math.max(1, Math.min(NORMAL - 1, +localStorage.getItem('kk-acik') || 1)); } catch (e) { return 1; } })(),
-  rekor: (() => { try { return +localStorage.getItem('kk-rekor') || 0; } catch (e) { return 0; } })(), // sonsuz yolda en uzun mesafe (m)
+  rekor: (() => { try { return Math.max(REKOR_BASLANGIC, +localStorage.getItem('kk-rekor') || 0); } catch (e) { return REKOR_BASLANGIC; } })(), // sonsuz yolda en uzun mesafe (m); en az REKOR_BASLANGIC
   oto: (() => { try { return localStorage.getItem('kk-oto') === '1'; } catch (e) { return false; } })() }; // şoför koltuğu boşken kamyon kendi gitsin (TikTok yayınında hep açık)
 oyun.lv = SONSUZ; // aşama yok: oyun hep sonsuz yolda başlar (aşamalar yalnız deneme/test için asamaSec ile seçilir)
 export function asamaSec(lv) { if (T.state === 'lobby' && lv >= 0 && (lv <= oyun.acik || ASAMA[lv].sonsuz || ASAMA[lv].dag) && lv < ASAMA.length) oyun.lv = lv; } // sonsuz ve dağ yolu hep açık // sonsuz yol hep açık
@@ -565,9 +566,10 @@ export function stepTruck(dt) {
     for (const k of KENAR) if (k.s < 0 && k.z1 > DOK.a[2] && k.z0 < DOK.b[2]) k.b.on = !k.kirik && !DOK.on; }
   // tokluk: zamanla azalır; bitince ekip halsizleşir (yavaş yürür)
   if (T.ol.erzak && T.state === 'run' && !(T.cd > 0)) { const once = T.tok; T.tok = Math.max(0, T.tok - dt * 0.4); for (const e of [50, 25, 0]) if (once > e && T.tok <= e) say(e ? 'acikti' : 'cokAc', e); }
-  if (T.state === 'over' && T.sonsuz && !T.rekorBak) { // sonsuz yol bitti: mesafe ve rekor
-    T.rekorBak = true; const m = Math.round(toplam()); T.yeniRekor = m > oyun.rekor;
-    if (T.yeniRekor) { oyun.rekor = m; try { localStorage.setItem('kk-rekor', m); } catch (e) {} }
+  // rekor: yolda geçilince hemen güncellenir (ekranda canlı), 5 sn'de bir ve oyun bitince kaydedilir
+  if (T.sonsuz && T.state === 'run' && toplam() > oyun.rekor) { if (!T.yeniRekor) say('ttRekor', oyun.rekor); oyun.rekor = Math.round(toplam()); T.yeniRekor = true; if (T.t - (T.rekorKayit || 0) > 5) { T.rekorKayit = T.t; rekorKaydet(); } }
+  if (T.state === 'over' && T.sonsuz && !T.rekorBak) { // sonsuz yol bitti: rekor kaydı
+    T.rekorBak = true; if (T.yeniRekor) rekorKaydet();
   }
 }
 // ---------- seyircinin yola koyduğu engeller ----------
@@ -610,7 +612,7 @@ export function bitir() {
   oyun.lv = SONSUZ;
 }
 export function startGame(lv = oyun.lv) {
-  resetGame(); const a = ASAMA[lv]; haritaSec(a.dag ? 1 : 0); Object.assign(T, { state: 'run', v: 0, cd: 5, lv, hedef: a.m, sonsuz: !!a.sonsuz, tur: 0, sonPolis: -999, dus: null, karUyari: false, durT: 0, durBek: 0, tok: 100, erzak: { muz: 4, portakal: 3, et: 2 }, izg: [], tesisKasa: 0, tesisSon: -1, izgara: 0, rekorBak: false, yeniRekor: false, ol: a.olay, egitim: a.egitim ? 0 : -1, egT: 0, autoT: a.egitim ? 1e9 : 0 });
+  resetGame(); const a = ASAMA[lv]; haritaSec(a.dag ? 1 : 0); Object.assign(T, { state: 'run', v: 0, cd: 5, lv, hedef: a.m, sonsuz: !!a.sonsuz, tur: 0, sonPolis: -999, dus: null, karUyari: false, durT: 0, durBek: 0, tok: 100, erzak: { muz: 4, portakal: 3, et: 2 }, izg: [], tesisKasa: 0, tesisSon: -1, izgara: 0, rekorBak: false, yeniRekor: false, rekorKayit: 0, ol: a.olay, egitim: a.egitim ? 0 : -1, egT: 0, autoT: a.egitim ? 1e9 : 0 });
   for (const p of players.values()) Object.assign(p, { puan: 0, ist: {}, sure: { surus: 0, yolcu: 0, temiz: 0, enTemiz: 0 } });
 }
 export function resetGame() {
@@ -625,5 +627,6 @@ export function simStep(dt) { stepAir(dt);
   if (T.state === 'lobby') for (const p of L) { const k = p.inp && p.inp.kr; if (p.bot || !(k >= 0 && k < 4) || k === p.ci || L.some((q) => q !== p && !q.bot && q.ci === k)) continue; p.ci = k; }
   for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) { const p = L[a], q = L[b]; if (p.seat || q.seat || p.dead > 0 || q.dead > 0) continue; for (const k of [0, 1]) { const i = k * 3, dx = q.P[i] - p.P[i], dy = q.P[i + 1] - p.P[i + 1], dz = q.P[i + 2] - p.P[i + 2], d = Math.hypot(dx, dy, dz) || 1e-6; if (d < 0.56) { const s = ((0.56 - d) / d) * 0.5; p.P[i] -= dx * s; p.P[i + 2] -= dz * s; q.P[i] += dx * s; q.P[i + 2] += dz * s; } } }
 }
+function rekorKaydet() { try { localStorage.setItem('kk-rekor', oyun.rekor); } catch (e) {} }
 export const r2 = (v) => Math.round(v * 100) / 100;
 export const snap = () => ({ t: 's', T: { tt: T.tt && T.tt.on ? [Math.floor(T.tt.kalp), T.tt.esik, T.tt.akis.map((a) => a.slice(0, 3)), T.tt.gul, T.tt.sez, T.tt.bela, Math.ceil(T.tt.belaT)] : 0, lv: T.state === 'lobby' ? oyun.lv : T.lv, ac: oyun.acik, hd: T.hedef, gr: T.geri ? 1 : 0, tk: T.ol.erzak ? Math.round(T.tok) : -1, ez: [T.erzak.muz, T.erzak.portakal, T.erzak.et], iz2: T.izg.map((s) => Math.round(s.t)), dr: T.durT > 0 && T.state === 'run' ? Math.ceil(DUR_SURE - T.durT) : 0, dk: DOK.on ? 1 : 0, tks: T.tesisKasa, iz: T.izgara > 0 ? 1 : 0, pm: T.pompaT > 0 ? 1 : 0, hr: HARITA, du: T.dus ? [r2(T.dus.y), r2(T.dus.r)] : 0, kl: r2(T.kolT || 0), kk: KENAR.map((k) => (k.kirik ? 1 : 0)).join(''), sn: T.sonsuz ? 1 : 0, tp: Math.round(toplam()), rk: oyun.rekor, yr: T.yeniRekor ? 1 : 0, yz: T.yildiz, eg: T.egitim, X: T.X, Z: T.Z, th: T.th, v: T.v, st: T.steer, f: T.fuel, fl: T.flat, rp: T.rep, dm: T.dmg.map(Math.ceil), ph: Math.round(T.phi * 1000) / 1000, ht: Math.round(T.heat), sl: T.stall ? 1 : 0, rn: T.rain, wp: T.wipeT > 0 ? 1 : 0, ej: T.ej, s: T.state, cd: Math.ceil(T.cd || 0), m: T.msgT > 0 ? T.msg : '', g: T.gas, b: T.br, why: T.why, sg: T.sig, oh: OBS.map((o, i) => (o.hit ? i : -1)).filter((i) => i >= 0), en: T.engel.map((e) => [r2(e.x), r2(e.z), e.nick, e.hit ? 1 : 0]) }, k: [TKS.st, TKS.x, TKS.z, TKS.valve > 0 ? 1 : 0, TKS.vp], n: [NZ.p[0], NZ.p[1], NZ.p[2], NZ.dock ? 1 : 0], a: [r2(AH.p[0]), r2(AH.p[1]), r2(AH.p[2]), AH.holder ? 1 : 0], d: [r2(DH.p[0]), r2(DH.p[1]), r2(DH.p[2]), DH.holder ? 1 : 0], q: [PC.st, r2(PC.x), r2(PC.z), Math.max(0, Math.ceil(PC.hp)), PC.slip > 0 ? 1 : 0, PC.used.slice(), T.oilCd > 0 ? Math.ceil(T.oilCd) : 0, r2(PC.darbe || 0)], ol: OIL, cr: CR.map((c) => (c.lost ? 0 : [r2(c.x), r2(c.z), r2(c.lift || 0)])), fr: FIRE.on ? [FIRE.x, FIRE.z, Math.ceil(FIRE.hp)] : 0, x: [r2(EX.p[0]), r2(EX.p[1]), r2(EX.p[2]), EX.holder ? 1 : 0], p: [...players.values()].map((p) => ({ pu: Math.round(p.puan || 0), ...(T.state === 'over' || T.state === 'win' ? { ist: { ...p.ist, surus: Math.round(p.sure.surus), yolcu: Math.round(p.sure.yolcu), temiz: Math.round(p.sure.enTemiz) } } : {}), bt: p.bot ? 1 : 0, ...(p.yd ? { yd: 1, is: p.is || '', gs: Math.ceil(p.gorevT || 0) } : {}), id: p.id, n: p.name, c: p.ci, s: p.seat, st: p.seat ? Math.max(0, Math.ceil(SEAT_T - p.seatT)) : 0, y: r2(p.yaw), d: p.dead > 0 ? 1 : 0, h: (p.pin[0] ? 1 : 0) | (p.pin[1] ? 2 : 0), th: p.tahta ? 1 : 0, cn: Math.round(p.can ?? 100), kz: p.kasa ? 1 : 0, sz: p.sez || 0, ed: p.elde || '', ig: 0, ck: r2((p.cakT || 0) / 2.2), P: Array.from(p.P, r2) })) });
