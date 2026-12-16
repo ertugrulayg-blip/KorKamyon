@@ -2,6 +2,7 @@
 import { ui } from './state.js';
 
 // ---- Ses: hepsi WebAudio ile sentezlenir (ses dosyası yok). Oda sahibinden gelen duruma (V) bakarak her istemcide çalar. ----
+const YAGMUR_SES = 0.012; // yağmur sesi seviyesi (eskisi 0.05, tiz)
 export let AC = null, SND = null;
 export function initSnd() {
   if (AC) { if (AC.state === 'suspended' && !document.hidden) AC.resume(); return; }
@@ -19,7 +20,7 @@ export function initSnd() {
   const ag = G(0, master), af = F('bandpass', 3000, 1.5, ag); N(af); const cg = G(0, master); O('sawtooth', 31, F('lowpass', 180, 2, cg)); // basınçlı hava tıslaması + kompresör
   const fg = G(0, master), fm = G(0.55, fg); N(F('lowpass', 520, 1, fm)); const gur = O('sine', 150, G(0.5, fm)); O('sine', 6.5, G(0.45, fm.gain)); O('sine', 9.3, G(40, gur.frequency)); // yakıt: lıkır lıkır
   const dg = G(0, master), df = F('bandpass', 1500, 2.5, dg); O('sawtooth', 205, df); O('sawtooth', 311, df); N(G(0.25, df)); // matkap
-  const fig = G(0, master), fim = G(0.5, fig); N(F('bandpass', 2600, 0.8, fim)); O('square', 11, G(0.5, fim.gain)); const rng = G(0, master); N(F('highpass', 4500, 0.5, rng)); // yangın çıtırtısı, yağmur
+  const fig = G(0, master), fim = G(0.5, fig); N(F('bandpass', 2600, 0.8, fim)); O('square', 11, G(0.5, fim.gain)); const rng = G(0, master); N(F('lowpass', 1300, 0.3, F('highpass', 250, 0.3, rng))); // yangın çıtırtısı, yağmur (2026-12-16: tiz cızırtı rahatsız ediyordu; artık boğuk ve kısık)
   const sg = G(0, master), so = O('triangle', 760, sg); O('sine', 0.7, G(130, so.frequency)); // siren
   SND = { fig, rng, sg, dg, master, mg, mlp, eg, ef, e1, e2, rg, rf, bg, ag, af, cg, fg, gur, nb };
   document.addEventListener('visibilitychange', () => (document.hidden ? AC.suspend() : AC.resume()));
@@ -47,7 +48,7 @@ export function sfx(V, dt) {
   set(S.rg.gain, roll ? 0.01 + t.v * 0.002 + t.g * 0.06 : 0, 0.15); set(S.rf.frequency, 280 + t.v * 35 + t.g * 500);
   set(S.bg.gain, roll && t.b > 0.1 && t.v > 2 ? 0.045 * t.b : 0);
   const rp = t.rp.reduce((a, b) => a + b, 0); if (rp > sm.rp + 1e-5) sm.infl = 0.3; else sm.infl -= dt; sm.rp = rp;
-  const fh = V.fr ? V.fr[2] : 0; if (fh && fh < sm.fh) sm.ext = 0.4; else sm.ext -= dt; sm.fh = fh; set(S.fig.gain, run && V.fr ? 0.16 : 0, 0.15); set(S.rng.gain, run && t.rn ? 0.05 : 0, 0.5);
+  const fh = V.fr ? V.fr[2] : 0; if (fh && fh < sm.fh) sm.ext = 0.4; else sm.ext -= dt; sm.fh = fh; set(S.fig.gain, run && V.fr ? 0.16 : 0, 0.15); set(S.rng.gain, run && t.rn ? YAGMUR_SES : 0, 1.5);
   const inf = run && (sm.infl > 0 || sm.ext > 0 || t.ht > 88); set(S.ag.gain, inf ? 0.2 : 0, 0.04); set(S.cg.gain, run && sm.infl > 0 ? 0.12 : 0, 0.1); if (inf) set(S.af.frequency, 2000 + Math.max(...t.rp) * 4000, 0.2);
   const dm = t.dm.reduce((a, b) => a + b, 0); if (dm < sm.dm) sm.drl = 0.4; else sm.drl -= dt; sm.dm = dm; set(S.dg.gain, run && sm.drl > 0 ? 0.11 : 0, 0.03);
   set(S.sg.gain, run && (V.q[0] === 1 || V.q[0] === 2) ? 0.045 : 0, 0.15);

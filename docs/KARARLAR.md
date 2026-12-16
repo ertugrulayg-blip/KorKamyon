@@ -191,6 +191,12 @@ Neden: oyun telefonda dikey izleniyor; çok yazı ve uzak kamera seyircinin ne o
 - E'ye bas / F'ye bas gibi oyuncu ipuçları (`#eylem`, `#rol`, `#gorev`) hiç gösterilmez: oyun yalnız yayın için, yayıncı tuşları kendisi bilir.
 - Sağ üstteki kalp/yakıt/kamyon sütunu en üste taşındı.
 
+### 2026-12-16 — Yayın: yakın kamera, lastik patlağı geri, yumuşak yağmur
+- Kasaya bakan kamera yaklaştı (dikey ekranda görüş açısı 80° → 66°, mesafe ~%25 kısa): oyuncular ve adları seçilsin. Kovalamaca kamerası aynı kaldı.
+- Kamyon hep kendi gittiği için lastik hiç patlamıyordu (taş/tümsek patlağı elle sürüşe bağlıydı). Artık kendi giderken 35–70 sn'de bir rastgele lastik patlar, aynı anda en çok 2.
+- Yağmur sesi tiz cızırtıydı: boğuk ve dörtte bir seviyeye indi.
+- Hediye listesi yarı boy; km/rekor sol üstte iki satır.
+
 ## Açık kararlar
 - **İsim:** "Road Hogs" kalıcı mı; marka/Steam araması sahibinde.
 - **Fiyat ve çıkış biçimi:** erken erişim mi, tam sürüm mü.

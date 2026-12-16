@@ -36,10 +36,14 @@ function ekrandaGizli(m, V) {
 // Sol üst: gidilen yol (km), rekor; rekora REKOR_YAKIN m kala "rekora şu kadar kaldı", geçilince "YENİ REKOR".
 const REKOR_YAKIN = 500;
 function kmCiz(t) {
-  const el = $('km'), on = t.s === 'run' && !!t.sn && !t.cd; el.style.display = on ? 'block' : 'none'; if (!on) return;
-  const kalan = Math.round((t.rk || 0) - (t.tp || 0)), ic = `🛣 ${km(t.tp || 0)}|${t.yr ? L('yeniRekor') : L('rekor', t.rk || 0)}|${!t.yr && kalan > 0 && kalan <= REKOR_YAKIN ? L('rekoraKaldi', kalan) : ''}`;
+  const el = $('km'), on = t.s === 'run' && !!t.sn && !t.cd;
+  el.style.display = on ? 'block' : 'none'; if (!on) return;
+  const kalan = Math.round((t.rk || 0) - (t.tp || 0)), yakin = !t.yr && kalan > 0 && kalan <= REKOR_YAKIN;
+  const alt = t.yr ? L('yeniRekor') : yakin ? L('rekoraKaldi', kalan) : L('rekor', t.rk || 0); // ikinci satır: rekor, yaklaşınca "kaldı", geçince "yeni rekor"
+  const ic = '🛣 ' + km(t.tp || 0) + '|' + alt + '|' + (yakin ? 1 : 0);
   if (el.dataset.ic === ic) return; el.dataset.ic = ic;
-  const [m, r, k] = ic.split('|'); el.children[0].textContent = m; el.children[1].textContent = r; el.children[2].textContent = k; el.classList.toggle('yeni', !!t.yr);
+  el.children[0].textContent = '🛣 ' + km(t.tp || 0); el.children[1].textContent = alt;
+  el.children[1].classList.toggle('kaldi', yakin); el.classList.toggle('yeni', !!t.yr);
 }
 function ttCiz(V) {
   const yayin = !!V.T.tt && V.T.s === 'run';
@@ -107,6 +111,8 @@ function zeminUstu(kam, hedef) {
   if (yuksel <= 0) return; ZK.copy(kam); world.worldToLocal(ZK); ZK.y += Math.min(yuksel, 40); world.localToWorld(ZK); kam.copy(ZK);
 }
 // uzak kamerayı hedefin (kamyonun) çevresinde döndürür: fareyle sağa sola (orbY), yukarı aşağı (orbP)
+// Kasaya üstten bakan kamera: konum (x, y, z) ve bakılan nokta (x, y, z), kamyon çerçevesinde. Dikey ekranda görüş açısı FOV_DIK_YAKIN.
+const KAM_N = [0, 7.8, -10.9, 0, 0.8, -3.2], FOV_DIK = 80, FOV_DIK_YAKIN = 66, FOV_YATAY = 62;
 function orbit() { if (!ui.orbY && !ui.orbP) return; v1.sub(v2); const u = Math.hypot(v1.x, v1.z), el = Math.max(0.12, Math.min(1.35, Math.atan2(v1.y, u) + ui.orbP)), R = v1.length(); v1.set(0, Math.sin(el) * R, -Math.cos(el) * R).applyAxisAngle(UP, ui.orbY).add(v2); }
 const DUS = { z: 0, p: new THREE.Vector3() }, EV = new THREE.Vector3(), EY = { tut: 0 }, GOZ = { p: new THREE.Vector3(), hedef: new THREE.Vector3(), ilk: true };
 // Yangın tüpü: tutan kişi yangının yanındayken tüpün ağzından yangına doğru köpük fışkırır
@@ -377,10 +383,11 @@ export function draw(V, dt) {
     const c = Math.cos(ui.egim), dx = Math.sin(ui.bakis), dz = Math.cos(ui.bakis);
     if (ui.kamera === 1) { v1.copy(GOZ.p); v2.set(v1.x + dx * c, v1.y + Math.sin(ui.egim), v1.z + dz * c); }
     else { const u = 2.9; v1.set(GOZ.p.x - dx * u * c, GOZ.p.y + 0.6 - Math.sin(ui.egim) * u, GOZ.p.z - dz * u * c); v2.set(GOZ.p.x + dx * 2, GOZ.p.y + 0.1 + Math.sin(ui.egim) * 2, GOZ.p.z + dz * 2); } }
-  else { v1.set(0, 10.2, -12.2); v2.set(0, 1.5, -1.8); orbit(); } // diğerleri yukarıdan bakar (kasa uzun); yolcunun ileri penceresi var
+  else { v1.set(KAM_N[0], KAM_N[1], KAM_N[2]); v2.set(KAM_N[3], KAM_N[4], KAM_N[5]); orbit(); } // kasadakiler yukarıdan bakar; 2026-12-16: yayında oyuncular seçilsin diye kasaya yakın
   ui.uzakAktif = t.s === 'run' && !t.du && !fp && !(kS && t.s === 'run');
   if (HARITA && !t.du && !((kS === 1 || kS === 2) && t.s === 'run') && !(fp && ui.kamera === 1)) zeminUstu(v1, v2); // dağda: kamera kayanın içine girmesin
-  { const m = t.du ? 'd' : kS === 1 && t.s === 'run' ? 's' : kS === 2 && t.s === 'run' ? 'y' : ch ? 'c' : fp ? (ui.kamera === 1 ? 'b' : 'u') : 'n'; if (m !== camM) { if (camM && (m === 'c' || camM === 'c')) camB = 1.6; camM = m; } const k = camB > 0 ? 0.07 : 1; camB -= dt; if (m === 's' || m === 'y' || m === 'b' || m === 'u' || m === 'd') { camP.copy(v1); camL.copy(v2); } camP.lerp(v1, k); camL.lerp(v2, k); if (t.du) cam.up.set(0, 1, 0).applyQuaternion(pivot.quaternion); else cam.up.set(0, 1, 0); /* düşerken ufuk dünyaya göre düz kalsın */ cam.position.copy(camP); cam.lookAt(camL); }
+  { const m = t.du ? 'd' : kS === 1 && t.s === 'run' ? 's' : kS === 2 && t.s === 'run' ? 'y' : ch ? 'c' : fp ? (ui.kamera === 1 ? 'b' : 'u') : 'n'; if (m !== camM) { if (camM && (m === 'c' || camM === 'c')) camB = 1.6; camM = m; } const k = camB > 0 ? 0.07 : 1; camB -= dt; if (m === 's' || m === 'y' || m === 'b' || m === 'u' || m === 'd') { camP.copy(v1); camL.copy(v2); } camP.lerp(v1, k); camL.lerp(v2, k); if (t.du) cam.up.set(0, 1, 0).applyQuaternion(pivot.quaternion); else cam.up.set(0, 1, 0); /* düşerken ufuk dünyaya göre düz kalsın */ cam.position.copy(camP); cam.lookAt(camL);
+    const fv = innerWidth < innerHeight ? (m === 'n' ? FOV_DIK_YAKIN : FOV_DIK) : FOV_YATAY; if (Math.abs(cam.fov - fv) > 0.05) { cam.fov += (fv - cam.fov) * Math.min(1, dt * 3); cam.updateProjectionMatrix(); } } // kasaya bakarken dar açı (yakın), kovalamacada geniş
   // koltuk fırlatma: koltuk yerinden fırlar, takla atar, birkaç saniye sonra yerine düşer
   for (const s of [1, 2]) { const g = koltuk[s], u = g.userData, e = t.ej ? t.ej[s] : 0;
     if (u.son === undefined) u.son = e; if (e !== u.son) { u.son = e; u.t = 0; }
@@ -467,4 +474,4 @@ export function draw(V, dt) {
   const hp = Math.max(0, 100 - t.dm.reduce((a, b) => a + b, 0)), sl = me && me.st && t.s === 'run' && !t.cd ? me.st : 0, h = DIL + (me ? me.pu : 0) + rol + af + gv + hp + sl + t.ht + V.cr.join() + Math.round(t.f) + Math.round(t.Z / 10) + Math.round((t.tp || 0) / 10) + Math.round(t.v) + (me ? me.cn : 0) + t.gr + t.tk + (t.ez || []).join() + t.dr;
   if (h !== lastHud) { lastHud = h; $('rol').innerHTML = (TOUCH ? rol.split('<br>').slice(0, 2).join('<br>') : rol) + (sl ? `<br><span style="color:${sl <= 15 ? '#ff5a5f' : '#ffe14d'}">${L('koltukSure', ((sl / 60) | 0) + ':' + String(sl % 60).padStart(2, '0'))}</span>` : '') + (TOUCH ? '' : '<br>' + L('muzikTus')); $('afis').innerHTML = af; $('gorev').innerHTML = gv; $('afis').className = t.s === 'lobby' ? 'alt' : t.s !== 'run' || t.cd ? 'orta' : ''; $('yakit').firstChild.style.width = t.f + '%'; $('yakit').firstChild.style.background = t.f < 25 ? '#ff5a5f' : t.f < 50 ? '#ffd23f' : '#7bd389'; $('yakit').lastChild.textContent = L('yakitYazi', Math.round(t.f)); $('yakit').classList.toggle('az', t.f < 25 && t.s === 'run'); $('can').lastChild.textContent = L('canYazi', Math.round(hp)); $('can').firstChild.style.width = hp + '%'; $('can').firstChild.style.background = hp < 35 ? '#ff5a5f' : '#3fa7ff'; $('oda').textContent = L('oda') + ' ' + net.odaKodu; }
 }
-export const fit = () => { ren.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.fov = innerWidth < innerHeight ? 80 : 62; cam.updateProjectionMatrix(); }; addEventListener('resize', fit); fit();
+export const fit = () => { ren.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.fov = innerWidth < innerHeight ? FOV_DIK : FOV_YATAY; cam.updateProjectionMatrix(); }; addEventListener('resize', fit); fit();
