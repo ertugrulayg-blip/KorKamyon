@@ -1,6 +1,6 @@
 // Çizim döngüsü ve ekran yazıları: oda sahibinden gelen durumu (V) ekrana yansıtır.
 import * as THREE from 'three';
-import { DIL, L, mesaj, mesajKod } from './dil.js';
+import { DIL, L, km, mesaj, mesajKod } from './dil.js';
 import { net, ui } from './state.js';
 import { SEZ, BOY, $, ASAMA, BUMP, BUMP_V, COL, DOK, TESIS, zeminY, DAG, dagSag, dagSol, DKAYA, DTAS, DTBOLGE, GATE, HARITA, HZ, KENAR, LEN, POLZ, WHEEL, cx, egim, haritaSec, yH } from './world.js';
 import { PISME, YANMA, POMPA, POMPA_SAP, BARBEKU, DEPO, KOL_T, RAD, SPOT, TAHTA, TEZGAH } from './sim.js';
@@ -33,6 +33,14 @@ function ekrandaGizli(m, V) {
 }
 // Yayın düzeni (body.yayin): oyun sürerken HUD sadeleşir. Seyirciye yönelik yazılar (uyarı, ipucu, şezlong sırası)
 // oyunda çizilmez; yayıncı bunları TikFinity gibi yayın araçlarıyla ekler.
+// Sol üst: gidilen yol (km), rekor; rekora REKOR_YAKIN m kala "rekora şu kadar kaldı", geçilince "YENİ REKOR".
+const REKOR_YAKIN = 500;
+function kmCiz(t) {
+  const el = $('km'), on = t.s === 'run' && !!t.sn && !t.cd; el.style.display = on ? 'block' : 'none'; if (!on) return;
+  const kalan = Math.round((t.rk || 0) - (t.tp || 0)), ic = `🛣 ${km(t.tp || 0)}|${t.yr ? L('yeniRekor') : L('rekor', t.rk || 0)}|${!t.yr && kalan > 0 && kalan <= REKOR_YAKIN ? L('rekoraKaldi', kalan) : ''}`;
+  if (el.dataset.ic === ic) return; el.dataset.ic = ic;
+  const [m, r, k] = ic.split('|'); el.children[0].textContent = m; el.children[1].textContent = r; el.children[2].textContent = k; el.classList.toggle('yeni', !!t.yr);
+}
 function ttCiz(V) {
   const yayin = !!V.T.tt && V.T.s === 'run';
   document.body.classList.toggle('yayin', yayin);
@@ -432,6 +440,7 @@ export function draw(V, dt) {
   izgaraCiz(t, dt);
   asamaPanel(t, V); telsizPanel(t, me, dt); yagKolu.rotation.x = -Math.sin(Math.min(1, (t.kl || 0) / KOL_T) * Math.PI) * 0.95; { const y = V.p.find((q) => q.s === 2), P = y && RP[y.id]; pompaKol.position.y = POMPA[1] + (t.pm && P ? Math.max(-0.1, Math.min(0.1, P[10] - POMPA[1] - POMPA_SAP)) : 0); } /* sap yolcunun eliyle iner kalkar */ { const vg = Math.min(3, (t.v / 5) | 0); vites.rotation.x += ((vg % 2 ? 0.28 : -0.28) - vites.rotation.x) * 0.2; vites.rotation.z += ((vg < 2 ? 0.16 : -0.16) - vites.rotation.z) * 0.2; } telsizM.rotation.z = TZ.acik ? Math.sin(performance.now() / 120) * 0.05 : 0; egitimYazi(t); puanBalon(t, me); konfeti(t);
   if ((hudT -= dt) > 0) return; hudT = 0.1;
+  kmCiz(t);
   const dk = $('dok'), pr = t.s === 'lobby' ? 'L' : String(seat); if (dk.dataset.r !== pr) { dk.dataset.r = pr; joy.x = joy.y = 0; for (const k in tb) tb[k] = 0; }
   { const el = $('isaret'), sg = t.s === 'run' ? t.sg : 0; el.style.display = sg ? 'block' : 'none'; el.className = seat === 1 ? 'sofor' : ''; el.textContent = L('isaret')[sg || 0]; }
   const rol = t.s === 'lobby' ? L('rolBar') : seat === 1 ? L('rolSofor') : seat === 2 ? L('rolYolcu') : L('rolKasa');

@@ -185,6 +185,12 @@ Neden: oyun telefonda dikey izleniyor; çok yazı ve uzak kamera seyircinin ne o
 - Kamyon ~3 kat dayanıklı (`HASAR_CARPAN` 0.35): yayın uzun sürsün.
 - Oda adı oyun ekranında yazmaz (lobide görünür).
 
+### 2026-12-16 — Yayın ekranı: km/rekor, en çok beğenen yardımcı, oyuncu ipuçları gizli
+- Sağ sütunda (kamyon çubuğunun altında) gidilen yol km olarak yazar, altında rekor. İlk rekor `REKOR_BASLANGIC` = 2000 m (2 km; gerçek 2000 km kamyonun hızıyla iki günü aşardı). Geçilince rekor canlı büyür, "YENİ REKOR" yazar, seslendirilir (`ttRekor`) ve `localStorage kk-rekor`'a kaydedilir; sonraki yayınlarda o geçilmeye çalışılır. Rekora 500 m kala "Rekora N m kaldı!" yanıp söner.
+- Beğeni sayacı dolunca (kalp eşiği) o aralıkta en çok beğeni gönderen seyirci kasaya yardımcı olarak gelir (`enCokBegenen`, seyirci.js).
+- E'ye bas / F'ye bas gibi oyuncu ipuçları (`#eylem`, `#rol`, `#gorev`) hiç gösterilmez: oyun yalnız yayın için, yayıncı tuşları kendisi bilir.
+- Sağ üstteki kalp/yakıt/kamyon sütunu en üste taşındı.
+
 ## Açık kararlar
 - **İsim:** "Road Hogs" kalıcı mı; marka/Steam araması sahibinde.
 - **Fiyat ve çıkış biçimi:** erken erişim mi, tam sürüm mü.

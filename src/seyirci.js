@@ -90,10 +90,19 @@ const gulMu = (o) => +o.id === 5655 || ['rose', 'gül', 'gul'].includes(kucuk(o.
 export function kalp(nick, adet = 1) {
   yayinKipi(true);
   if (T.state !== 'run' || T.cd > 0) return;
-  adet = Math.max(1, adet | 0);
+  adet = Math.max(1, adet | 0); nick = temizAd(nick);
   T.fuel = Math.min(100, T.fuel + adet * KALP_YAKIT);
+  begenen.set(nick, (begenen.get(nick) || 0) + adet);
   T.tt.kalp += adet;
-  while (T.tt.kalp >= T.tt.esik) { T.tt.kalp -= T.tt.esik; kalpGucu(); }
+  while (T.tt.kalp >= T.tt.esik) { T.tt.kalp -= T.tt.esik; kalpGucu(); enCokBegenen(); }
+}
+// Kalp sayacı her dolduğunda (KALP_ESIK beğeni) o arada en çok beğeni gönderen kasaya yardıma gelir; sayım baştan başlar.
+const begenen = new Map(); // seyirci adı → bu turdaki beğeni sayısı
+function enCokBegenen() {
+  let en = '', enN = 0;
+  for (const [n, k] of begenen) if (k > enN) { en = n; enN = k; }
+  begenen.clear();
+  if (en && en !== '?') gorevVer(en, SURE_UST);
 }
 export function takip(nick) {
   yayinKipi(true); nick = temizAd(nick); akisEkle('t', nick);
