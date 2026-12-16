@@ -45,6 +45,9 @@ export function kenarKir(sd, z) {
   if (!aday) return; aday.kirik = true; aday.b.on = false; say('kenarKirik', aday.s > 0 ? 1 : 2);
 }
 const kirikMi = (s, z) => KENAR.some((k) => k.kirik && k.s === s && z > k.z0 - 0.2 && z < k.z1 + 0.2);
+// Kamyon hasarı: her darbe HASAR_CARPAN ile küçülür; yayın uzun sürsün diye kamyon eskisinden ~3 kat dayanıklı (2026-12-16).
+const HASAR_CARPAN = 0.35;
+export const hasar = (w, n) => { T.dmg[w] += n * HASAR_CARPAN; };
 export const chase = () => PC.st === 1 || PC.st === 2;
 export const run0 = () => T.state === 'run';
 // Oyun mesajı: kod (ve isteğe bağlı parametre) olarak gönderilir; her oyuncu kendi dilinde görür (dil.js).
@@ -337,7 +340,7 @@ export function stepExtras(dt) {
   if (EX.holder && (!eh || eh.dead > 0 || eh.seat || eh.stun > 0 || !eh.inp.g)) EX.holder = null;
   if (EX.holder) { const i = 9 + EX.hand * 3; EX.p = [eh.P[i], eh.P[i + 1], eh.P[i + 2]]; } else for (let k = 0; k < 3; k++) EX.p[k] += (EXT[k] - EX.p[k]) * Math.min(1, dt * 5);
   // yangın
-  if (FIRE.on) { FIRE.t += dt; const w = (FIRE.x > 0 ? 0 : 1) + (FIRE.z < -2 ? 2 : 0); if (run) T.dmg[w] += dt * 1.3;
+  if (FIRE.on) { FIRE.t += dt; const w = (FIRE.x > 0 ? 0 : 1) + (FIRE.z < -2 ? 2 : 0); if (run) hasar(w, dt * 1.3);
     if (FIRE.t > 22) { FIRE.t = 8; const c = CR.filter((c) => !c.lost).sort((a, b) => Math.hypot(a.x - FIRE.x, a.z - FIRE.z) - Math.hypot(b.x - FIRE.x, b.z - FIRE.z))[0]; if (c && run) loseCrate(c, 'sandikYandi'); }
     if (EX.holder && Math.hypot(EX.p[0] - FIRE.x, EX.p[2] - FIRE.z) < 1.8) { FIRE.hp -= dt * 34; if (FIRE.hp <= 0) { FIRE.on = false; T.nFire = rnd(35, 55) * diff(); say('yanginSondu', eh.name); puan(eh, 60, 'yangin'); } }
     if (!run) FIRE.on = false; }
@@ -378,7 +381,7 @@ export function stepPolice(dt) {
   else if (S.st === 2) { S.t += dt; S.geri = Math.max(0, S.geri - dt * 1.2); S.darbe = Math.max(0, S.darbe - dt * 2.2); // darbe: üstüne atlanınca araç çöker, yavaşlayıp geride kalır
     if (S.slip > 0) { S.slip -= dt; S.z += (-24 - S.z) * Math.min(1, dt * 2.5); } // yağda kayıp geride kalır
     else { const lunge = S.ram < 0.35; S.z += (-9.4 - S.geri + (lunge ? 1.25 : 0) - S.z) * Math.min(1, dt * (lunge ? 9 : 2.2)); S.x += (Math.sin(S.t * 0.7) * 1.3 - S.x) * Math.min(1, dt * 2); S.ram -= dt;
-      if (S.ram <= 0 && S.z > ARKA - 2.5) { S.ram = rnd(5, 8); T.dmg[S.x > 0 ? 2 : 3] += 6; say('polisVurdu'); if (Math.random() < 0.6) kenarKir(S.x > 0 ? 1 : -1, ARKA); jolt(0, -1.3); for (const p of players.values()) if (!p.seat) { yarala(p, 8); for (let i = 2; i < 21; i += 3) p.Q[i] += 0.06; } } }
+      if (S.ram <= 0 && S.z > ARKA - 2.5) { S.ram = rnd(5, 8); hasar(S.x > 0 ? 2 : 3, 6); say('polisVurdu'); if (Math.random() < 0.6) kenarKir(S.x > 0 ? 1 : -1, ARKA); jolt(0, -1.3); for (const p of players.values()) if (!p.seat) { yarala(p, 8); for (let i = 2; i < 21; i += 3) p.Q[i] += 0.06; } } }
     for (const p of players.values()) { const inB = !p.seat && p.dead <= 0 && Math.abs(p.P[0] - px) < 1.3 && Math.abs(p.P[2] - pz) < 2.5 && p.P[2] < ARKA - 0.3 && p.P[1] > 1.3 && p.P[1] < 3.6, on = inB && p.gndT > 0;
       if (inB && S.slip <= 0) for (let i = 0; i < 21; i += 3) { p.P[i] += S.x - px; p.Q[i] += S.x - px; p.P[i + 2] += S.z - pz; p.Q[i + 2] += S.z - pz; } // üstündeki oyuncuyu taşır (yağda kayarken taşımaz: düşer)
       if (on) { S.hp -= dt * 5; S.geri = Math.max(S.geri, 1.2); if (p.airT > 0.2) { S.hp -= 12; S.geri = Math.min(5.5, S.geri + 3); /* en çok ~-15 m: tavandaki düşmüş sayılmasın */ S.darbe = 1; S.ram = Math.max(S.ram, 2.5); say('polisAtladi', p.name); PC.son = p; puan(p, 25, 'polis'); } } // üstünde biri varken ağırlaşır, atlayınca frenler
@@ -459,7 +462,7 @@ function kayaCarp() {
       else { T.X += (ny * g.c) * gom; } // yandan: yalnız yana, gömüldüğü kadar
       const hiz = Math.abs(T.v);
       if (onden && T.v > 0) T.v = 0; else T.v *= 0.97;
-      if (hiz > 2 && (!k.vurdu || T.t - k.vurdu > 1.5)) { k.vurdu = T.t; T.dmg[k.x > 0 ? 0 : 1] += Math.round(4 + hiz * (onden ? 2 : 0.8)); jolt(-Math.sign(yan) * Math.min(1.5, 0.4 + hiz * 0.12), onden ? 1.2 : 0.3); carpti(); say('kaya'); }
+      if (hiz > 2 && (!k.vurdu || T.t - k.vurdu > 1.5)) { k.vurdu = T.t; hasar(k.x > 0 ? 0 : 1, Math.round(4 + hiz * (onden ? 2 : 0.8))); jolt(-Math.sign(yan) * Math.min(1.5, 0.4 + hiz * 0.12), onden ? 1.2 : 0.3); carpti(); say('kaya'); }
     }
   }
 }
@@ -493,7 +496,7 @@ export function stepTruck(dt) {
   let si = d ? clamp(d.inp.mx || 0, -1, 1) : 0, gas = d && run ? Math.max(0, d.inp.mz || 0) : 0, br = d ? Math.max(0, -(d.inp.mz || 0)) : run ? 0 : 1;
   // kamyon kendi gider: polis kovalarken; kovalamaca bitince şoför koltuğa dönene dek (en çok 12 sn);
   // şoför koltuğu boşken de yayında (yayıncı kasada koşturur) ya da ayarlardan "kamyon kendi gitsin" açıksa
-  T.autoT -= dt; const otoSofor = !d && (oyun.oto || (T.tt && T.tt.on)), auto = run && (chase() || (T.autoT > 0 && !d) || otoSofor);
+  T.autoT -= dt; const otoSofor = !d, auto = run && (chase() || (T.autoT > 0 && !d) || otoSofor);
   // polis kovalarken kamyon kendi gider: yolu izler, engelden kaçar
   if (auto) { const ob = !HARITA && OBS.find((o) => !o.hit && o.z > T.Z + 3 && o.z < T.Z + 70), ky = HARITA && DKAYA.find((k) => k.z > T.Z - 8 && k.z < T.Z + 55), off = ob ? (ob.x - cx(ob.z) > 0 ? -3.6 : 3.6) : ky ? -Math.sign(ky.x) * 2.4 : 0;
     si = clamp((Math.atan2(cx(T.Z + 16) + off - T.X, 16) - T.th - T.phi) * 3, -1, 1); const vt = chase() ? 13 : 8; gas = T.v < vt ? 1 : 0; br = T.v > vt + 2 ? 0.6 : 0; }
@@ -526,11 +529,11 @@ export function stepTruck(dt) {
       const bas = [T.X + Math.sin(T.th) * HZ + Math.sin(T.th + T.phi) * 4.6, T.Z + Math.cos(T.th) * HZ + Math.cos(T.th + T.phi) * 4.6], son = [T.X + Math.sin(T.th) * ARKA, T.Z + Math.cos(T.th) * ARKA];
       for (const [px, pz] of [bas, son]) { const ep = px - cx(pz), sol = DAG.yol - 1.45 + solBanket(pz), sag = kesit(pz).u > 0.5 ? 1e9 : DAG.yol - 1.45 + sagBanket(pz);
         const it = ep > sol ? sol - ep : ep < -sag ? -sag - ep : 0;
-        if (it) { T.X += it; T.v *= 0.985; if (Math.abs(it) > 0.25 && T.hitCd <= 0) { T.hitCd = 0.9; T.dmg[it < 0 ? 0 : 1] += 4; jolt(Math.sign(it) * 1.1, 0); say(it < 0 && kesit(pz).o < 0.5 ? 'duvar' : 'agac'); } } }
+        if (it) { T.X += it; T.v *= 0.985; if (Math.abs(it) > 0.25 && T.hitCd <= 0) { T.hitCd = 0.9; hasar(it < 0 ? 0 : 1, 4); jolt(Math.sign(it) * 1.1, 0); say(it < 0 && kesit(pz).o < 0.5 ? 'duvar' : 'agac'); } } }
       aynaDuvar(); }
     if (Math.abs(e) > lim) { const sd = Math.sign(e), rd = Math.atan2(cx(T.Z + 1) - cx(T.Z - 1), 2), hc = T.th + T.phi, lat = Math.max(0, Math.sin(hc - rd) * T.v * sd);
       T.X = c + sd * lim; if (sd * (hc - rd) > 0) T.phi -= (hc - rd) * 0.6; // bariyer boyunca sıyırır
-      if (run && T.hitCd <= 0) { T.hitCd = 0.9; const c2 = [0, 1, 2, 3].filter((w) => Math.sign(SPOT[w][0]) === sd), w = c2[T.dmg[c2[0]] <= T.dmg[c2[1]] ? 0 : 1]; T.dmg[w] += clamp(8 + lat * 4, 8, 28); T.v *= 0.75; carpti(); jolt(sd * clamp(1.3 + lat * 0.35, 1.3, 3.1), 0); /* sert girişte yük daha çok savrulur */ say(HARITA ? (sd > 0 && kesit(T.Z).o < 0.5 ? 'duvar' : 'agac') : 'bariyer', w); if (Math.random() < 0.5) kenarKir(sd, rnd(ARKA, 0)); if (T.ol.lastik && Math.random() < 0.35) { const yan = [0, 1, 2, 3].filter((k) => !T.flat[k] && Math.sign(WHEEL[k][0]) === sd); if (yan.length) { const k = yan[(Math.random() * yan.length) | 0]; T.flat[k] = 1; say('lastikPat', k); } } /* bariyere sürtünen yandaki lastik patlayabilir */ for (const p of players.values()) if (!p.seat) for (let i = 0; i < 21; i += 3) p.Q[i] -= sd * 0.08; } } }
+      if (run && T.hitCd <= 0) { T.hitCd = 0.9; const c2 = [0, 1, 2, 3].filter((w) => Math.sign(SPOT[w][0]) === sd), w = c2[T.dmg[c2[0]] <= T.dmg[c2[1]] ? 0 : 1]; hasar(w, clamp(8 + lat * 4, 8, 28)); T.v *= 0.75; carpti(); jolt(sd * clamp(1.3 + lat * 0.35, 1.3, 3.1), 0); /* sert girişte yük daha çok savrulur */ say(HARITA ? (sd > 0 && kesit(T.Z).o < 0.5 ? 'duvar' : 'agac') : 'bariyer', w); if (Math.random() < 0.5) kenarKir(sd, rnd(ARKA, 0)); if (T.ol.lastik && Math.random() < 0.35) { const yan = [0, 1, 2, 3].filter((k) => !T.flat[k] && Math.sign(WHEEL[k][0]) === sd); if (yan.length) { const k = yan[(Math.random() * yan.length) | 0]; T.flat[k] = 1; say('lastikPat', k); } } /* bariyere sürtünen yandaki lastik patlayabilir */ for (const p of players.values()) if (!p.seat) for (let i = 0; i < 21; i += 3) p.Q[i] -= sd * 0.08; } } }
   T.pax = -T.v * omt * 0.75 + (off ? Math.sin(T.t * 23) * 3 : 0); T.paz = -((T.v - ov) / dt) * 0.6;
   if (HARITA) { T.pax += Math.sin(T.t * 13.7) * Math.sin(T.t * 4.1) * T.v * 0.14 * (1 - koyK(T.Z)); /* asfaltta sarsmaz */ T.paz -= 9.8 * yokus * 0.45; } // dağ: toprak yol sarsar, yokuş kasadakileri geriye iter
   if (!run) return;
@@ -540,7 +543,7 @@ export function stepTruck(dt) {
     for (const e of [40, 25, 10]) if (once > e && T.fuel <= e) say('yakitAz', e);
   }
   engelAdim(); // seyircinin yola koyduğu engeller
-  if (!HARITA) for (const o of OBS) if (!o.hit && o.z - T.Z > ARKA && o.z - T.Z < 5.6 && Math.abs(o.x - T.X) < (o.w || 1.5) + 1) { o.hit = true; jolt(0, 2.2); carpti(); if (Math.random() < 0.5) kenarKir(o.x > T.X ? 1 : -1, rnd(ARKA, 0)); if (o.gate) { T.v *= 0.3; T.dmg[o.x > T.X ? 0 : 1] += 18; say('kapaliSerit'); } else { T.v *= 0.4; say('engel'); } for (const p of players.values()) if (!p.seat) for (let i = 2; i < 21; i += 3) p.Q[i] -= 0.1; }
+  if (!HARITA) for (const o of OBS) if (!o.hit && o.z - T.Z > ARKA && o.z - T.Z < 5.6 && Math.abs(o.x - T.X) < (o.w || 1.5) + 1) { o.hit = true; jolt(0, 2.2); carpti(); if (Math.random() < 0.5) kenarKir(o.x > T.X ? 1 : -1, rnd(ARKA, 0)); if (o.gate) { T.v *= 0.3; hasar(o.x > T.X ? 0 : 1, 18); say('kapaliSerit'); } else { T.v *= 0.4; say('engel'); } for (const p of players.values()) if (!p.seat) for (let i = 2; i < 21; i += 3) p.Q[i] -= 0.1; }
   if (HARITA) dagTaslari(oz, auto);
   if (!HARITA) for (const b of BUMP) if (oz < b && T.Z >= b && Math.abs(T.X - cx(b)) < 7) {
     for (const p of players.values()) if (!p.seat) { if (T.v > BUMP_V) yarala(p, 6); for (let i = 1; i < 21; i += 3) p.Q[i] -= T.v > BUMP_V ? 0.14 : 0.05; } // hızlı tümsek: kasadakiler sarsılıp hırpalanır
@@ -582,7 +585,7 @@ function engelAdim() {
   for (const e of T.engel) {
     if (e.hit || e.z - T.Z > 5.6 || e.z - T.Z < ARKA) continue;
     if (Math.abs(e.x - T.X) > ENGEL_EN + 1.2) continue;
-    e.hit = true; T.v *= 0.3; T.dmg[e.x > T.X ? 0 : 1] += 6; jolt(0, 2.2); carpti();
+    e.hit = true; T.v *= 0.3; hasar(e.x > T.X ? 0 : 1, 6); jolt(0, 2.2); carpti();
     for (const p of players.values()) if (!p.seat) for (let i = 2; i < 21; i += 3) p.Q[i] -= 0.1;
     say('ttEngelCarpti', e.nick);
   }

@@ -32,35 +32,53 @@ export function olay(tur, d) {
 }
 
 // ---------- bağlantı ----------
-let ws = null, wsAdres = '';
-function wsKapat() { if (ws) { const w = ws; ws = null; w.onclose = null; try { w.close(); } catch (e) {} } }
+// Kendiliğinden bağlanır, ayar gerekmez (2026-12-16). Oda sahibinde arka planda sırayla denenir:
+//  - TikFinity köprüsü (ws://localhost:21213, ya da kayıtlı başka bir ws:// adresi): TikFinity açıksa birkaç saniyede bağlanır.
+//  - Masaüstünde kayıtlı TikTok kullanıcı adı: yayın henüz açılmadıysa bağlanamaz; OTO_ARA'da bir yeniden dener.
+// Bağlantı koparsa yine aynı döngü yeniden bağlar. Biri bağlıyken öteki denenmez (olaylar iki kez sayılmasın).
+const OTO_ADIM = 6000, OTO_ARA = 20000; // döngü aralığı; kullanıcı adıyla iki deneme arası (ms)
+let ws = null, elleKesildi = false, sonDeneme = -1e9, deniyor = false;
+function wsKapat() { if (ws) { const w = ws; ws = null; w.onclose = null; w.onerror = null; try { w.close(); } catch (e) {} } }
 function wsBaglan(adres) {
-  wsKapat(); wsAdres = adres; durumYaz('baglaniyor');
-  let w; try { w = new WebSocket(adres); } catch (e) { return durumYaz('hata', 'ws'); }
+  wsKapat();
+  let w; try { w = new WebSocket(adres); } catch (e) { return; }
   ws = w;
-  w.onopen = () => { if (ws === w) { yayinKipi(true); durumYaz('bagli'); } };
+  w.onopen = () => { if (ws !== w) return; TT.kaynak = 'ws'; yayinKipi(true); durumYaz('bagli'); };
   w.onmessage = (m) => { let j; try { j = JSON.parse(m.data); } catch (e) { return; } olay(j.event || j.type, j.data || j); };
-  w.onerror = () => { if (ws === w && TT.durum !== 'bagli') durumYaz('hata', 'ws'); };
-  w.onclose = () => { if (ws !== w) return; ws = null; durumYaz('hata', 'koptu'); setTimeout(() => { if (!ws && TT.durum === 'hata' && wsAdres === adres) wsBaglan(adres); }, 5000); }; // köprü kapanırsa 5 sn'de bir yeniden dener
+  w.onerror = () => {}; // TikFinity kapalı: sessizce geçer, döngü yine dener
+  w.onclose = () => { if (ws !== w) return; ws = null; if (TT.kaynak === 'ws' && TT.durum === 'bagli') durumYaz('hata', 'koptu'); };
 }
+const wsAdresi = () => (/^wss?:\/\//i.test(kayitli()) ? kayitli() : TIKFINITY);
+const kullaniciAdi = () => { const k = kayitli(); return k && !/^wss?:\/\//i.test(k) ? k.replace(/^.*tiktok\.com\//i, '').replace(/\/live.*$/i, '').replace(/^@/, '') : ''; };
+async function otoAdim() {
+  if (!net.isHost || elleKesildi || deniyor || TT.durum === 'bagli') return;
+  if (!ws) wsBaglan(wsAdresi()); // TikFinity açık mı? (açıksa onopen bağlı yapar)
+  const ad = kullaniciAdi();
+  if (!masaustu() || !ad || performance.now() - sonDeneme < OTO_ARA) return;
+  sonDeneme = performance.now(); deniyor = true; durumYaz('baglaniyor');
+  let r = null; try { r = await window.tiktok.baglan(ad); } catch (e) { r = { ok: false, hata: String(e).slice(0, 80) }; }
+  deniyor = false;
+  if (TT.durum === 'bagli' && TT.kaynak === 'ws') { if (r && r.ok) window.tiktok.kes(); return; } // bu arada TikFinity bağlandı
+  if (r && r.ok) { wsKapat(); TT.kaynak = 'tiktok'; yayinKipi(true); durumYaz('bagli'); } else durumYaz('hata', (r && r.hata) || 'bilinmiyor');
+}
+if (typeof window !== 'undefined' && !location.search.includes('debug')) setInterval(otoAdim, OTO_ADIM); // testlerde (debug) kendiliğinden bağlanmaz
 
-// giris: TikTok kullanıcı adı (@ad ya da yayın adresi; yalnız masaüstü) veya ws:// adresi
+// Ayarlardan elle: giris TikTok kullanıcı adı (@ad ya da yayın adresi; yalnız masaüstü) veya ws:// adresi. Kaydedilir, hemen denenir.
 export async function baglan(giris) {
   giris = String(giris || '').trim(); if (!giris) return;
   try { localStorage.setItem(KAYIT, giris); } catch (e) {}
-  kes(false);
-  if (/^wss?:\/\//i.test(giris)) { TT.kaynak = 'ws'; return wsBaglan(giris); }
+  kes(false); elleKesildi = false; sonDeneme = -1e9;
+  if (/^wss?:\/\//i.test(giris)) { wsBaglan(giris); return; }
   if (!masaustu()) return durumYaz('hata', 'web'); // tarayıcı TikTok'a doğrudan bağlanamaz
-  TT.kaynak = 'tiktok'; durumYaz('baglaniyor');
-  const r = await window.tiktok.baglan(giris.replace(/^.*tiktok\.com\//i, '').replace(/\/live.*$/i, ''));
-  if (r && r.ok) { yayinKipi(true); durumYaz('bagli'); } else durumYaz('hata', (r && r.hata) || 'bilinmiyor');
+  otoAdim();
 }
 export function kes(yaz = true) {
-  wsAdres = ''; wsKapat();
+  wsKapat(); elleKesildi = yaz;
   if (masaustu()) window.tiktok.kes();
-  if (yaz) durumYaz('kapali');
+  if (yaz) durumYaz('kapali'); else TT.durum = 'kapali';
 }
-if (masaustu()) window.tiktok.olay((o) => { if (o.t === 'durum') durumYaz(o.durum, o.hata || ''); else olay(o.t, o.d); });
+// Masaüstü bağlantısı koparsa (yayın bitti, ağ gitti) durum 'hata' olur; döngü yeniden dener.
+if (masaustu()) window.tiktok.olay((o) => { if (o.t === 'durum') { if (TT.kaynak === 'tiktok' || o.durum !== 'kapali') durumYaz(o.durum === 'kapali' ? 'hata' : o.durum, o.hata || ''); } else olay(o.t, o.d); });
 
 // ---------- deneme (yayın açmadan) ----------
 const DENEME = ['Ayşe', 'Mehmet', 'kamyoncu42', 'Zeynep', 'Ali_Reis', 'Elif'];

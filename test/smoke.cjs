@@ -71,8 +71,7 @@ const PORT = 8791, OUT = path.join(__dirname, 'out'); fs.mkdirSync(OUT, { recurs
     await ev(() => { G.seyirci.hediye({ nick: 'Kahraman', ad: 'Finger Heart', adet: 1, elmas: 5 }); }); ok('parmak kalp kurtarır', await olana(() => !G.FIRE.on && !G.BOT)); await sabit();
     await ev(() => { for (const h of G.seyirci.yardimcilar()) if (h.gorevT > 0) h.gorevT = 0.01; }); ok('görevi biten yardımcı kasadan iner, adı kalmaz', await olana(() => !G.seyirci.yardimcilar().some((h) => !h.name || h.name === 'Seyirci1')));
     await ev(() => G.seyirci.yayinKipi(false)); ok('yayın kipi kapanınca yardımcılar gider', await olana(() => G.seyirci.yardimcilar().length === 0));
-    await ev(() => { G.T.autoT = 0; G.PC.st = 0; }); await bekle(500); ok('yayın dışında şoför yoksa gaz verilmez', await olana(() => G.T.gas === 0));
-    await ev(() => { G.oyun.oto = true; }); ok('ayardan açılınca kamyon kendi gider', await olana(() => G.T.gas > 0 || G.T.v > 7.5)); await ev(() => { G.oyun.oto = false; });
+    await ev(() => { G.T.autoT = 0; G.PC.st = 0; for (const p of G.players.values()) if (p.seat === 1) { p.seat = 0; G.place(p, 0, 1.95, -3); } }); ok('şoför yoksa kamyon hep kendi gider (yayın dışında da)', await olana(() => G.T.gas > 0 || G.T.v > 7.5));
     await ev(() => { G.T.dmg = [40, 30, 20, 15]; }); await bekle(500); ok('can bitince oyun biter', await olana(() => G.T.state === 'over'));
     await p.keyboard.press('Enter'); await bekle(600); ok('yeniden: lobiye döndü', await olana(() => G.T.state === 'lobby'));
   } catch (e) { fail.push('istisna: ' + e.message); console.log(e); }

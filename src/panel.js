@@ -9,6 +9,7 @@ import { oyun } from './sim.js';
 import { KM, kumandaAnahtar, kumandaBaslat, kumandaDegisince, kumandaLinki, kumandaYenile } from './kumanda.js';
 import { konusAyar, konusKaydet, konusVar, sesler as konusSesleri, soyle } from './konus.js';
 import { TIKFINITY, TT, baglan, deneme, kayitli, kes, masaustu, ttDegisince } from './tiktok.js';
+const kullaniciKaydi = () => (/^wss?:/i.test(kayitli()) ? '' : kayitli());
 
 let getV = () => null, kickFn = null;
 const acik = (id) => !$(id).classList.contains('kapali');
@@ -123,14 +124,8 @@ export function initPanel(opts) {
     const g = document.createElement('div'); g.className = 'kay'; g.innerHTML = `<span>${L('grafik')}</span><div class="kip"></div>`; s.appendChild(g);
     for (const k of [0, 1, 2]) { const b = document.createElement('button'); b.textContent = L('kalite' + k); b.className = ui.kalite === k ? 'secili' : ''; b.onclick = () => { kaliteUygula(k); sesler(); }; g.lastChild.appendChild(b); }
     const n = document.createElement('div'); n.className = 'not'; n.textContent = L('grafikNot'); s.appendChild(n);
-    // kamyon kendi gitsin: şoför koltuğu boşken (yalnız oda sahibinin ayarı geçerli; TikTok yayınında hep açık)
-    const ot = document.createElement('div'); ot.className = 'kay'; ot.innerHTML = `<span>${L('otoAyar')}</span><div class="kip"></div>`; s.appendChild(ot);
-    for (const v of [true, false]) {
-      const b = document.createElement('button'); b.textContent = L(v ? 'acik' : 'kapali'); b.className = oyun.oto === v ? 'secili' : '';
-      b.onclick = () => { oyun.oto = v; try { localStorage.setItem('kk-oto', v ? '1' : '0'); } catch (e) {} sesler(); };
-      ot.lastChild.appendChild(b);
-    }
-    const on = document.createElement('div'); on.className = 'not'; on.textContent = L('otoNot'); s.appendChild(on); };
+    // kamyon kendi gitsin ayarı kalktı: şoför koltuğu boşken kamyon hep kendi gider (2026-12-16)
+  };
   sesler(); tiktokPaneli(); ttDegisince(tiktokPaneli); kumandaDegisince(() => { if (acik('ayar') && !$('ttayar').contains(document.activeElement)) tiktokPaneli(); }); dilDegisince(() => { sesler(); tiktokPaneli(); listeIz = ''; if (acik('ayar')) oyuncuListesi(); });
   $('ayarBtn').onclick = () => ayarAc(); $('tusBtn').onclick = () => tuslarAc();
   for (const b of document.querySelectorAll('.pkapat')) b.onclick = () => { ayarAc(false); tuslarAc(false); };
@@ -141,4 +136,9 @@ export function initPanel(opts) {
     if (e.code === 'KeyH') tuslarAc(); else if (e.code === 'KeyO') ayarAc(); else if (e.code === 'Escape' && panelAcik()) { ayarAc(false); tuslarAc(false); }
   });
   // tuş rehberi kendiliğinden açılmaz: Ayarlar'daki düğmeyle ya da H tuşuyla açılır
+  // Masaüstünde açılış menüsünde TikTok kullanıcı adı: bir kez yazılır, kaydedilir; oyun her açılışta kendiliğinden bağlanır.
+  { const el = $('ttAd'); if (masaustu()) { el.style.display = ''; el.value = kullaniciKaydi(); el.onchange = () => { if (el.value.trim()) baglan(el.value); }; } }
+  // ⚙ köşesindeki nokta: TikTok bağlantısı (yeşil bağlı, sarı bağlanıyor, kırmızı yok). Yalnız oda sahibinde.
+  const nokta = () => { const n = $('ttNokta'); n.style.display = net.isHost && $('menu').style.display === 'none' ? 'block' : 'none'; n.className = TT.durum === 'bagli' ? 'bagli' : TT.durum === 'baglaniyor' ? 'baglaniyor' : ''; n.parentElement.title = 'O · TikTok: ' + (TT.durum === 'bagli' ? (TT.kaynak === 'ws' ? 'TikFinity' : '@' + kullaniciKaydi()) : TT.durum + (TT.hata ? ' (' + TT.hata + ')' : '')); };
+  ttDegisince(nokta); setInterval(nokta, 1000);
 }

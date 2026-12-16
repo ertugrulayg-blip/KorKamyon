@@ -12,7 +12,7 @@ const S = {
   tr: {
     // menü ve sabit metinler
     menuAciklama: 'Şoför sürer, yolcu yardım eder, kasadakiler yakıt, lastik, yangın ve polisle uğraşır. Kamyon durursa oyun biter. 2–4 kişi.',
-    haydutAd: 'HAYDUT', adin: 'Adın', odaKur: 'Oda kur', kod: 'KOD', katil: 'Katıl', oyuncu: 'Oyuncu',
+    haydutAd: 'HAYDUT', adin: 'Adın', ttAdYer: 'TikTok kullanıcı adın (yayın için, bir kez)', odaKur: 'Oda kur', kod: 'KOD', katil: 'Katıl', oyuncu: 'Oyuncu',
     tuslar: '⌨ Tuşlar', ayarlar: '⚙ Ayarlar', kapat: 'Kapat (Esc)', ses: 'SES', oyuncular: 'OYUNCULAR', dilBaslik: 'DİL / LANGUAGE', ileri: '👀 İLERİSİ',
     // aşamalar, eğitim, puan
     asamaSec: 'Aşama seç', sadeceSahip: 'Aşamayı oda sahibi seçer', egitimKisa: 'Eğitim', dagKisa: 'Dağ yolu', dagAd: '⛰ Dağ yolu · uçurum kenarından tırman', telsizBaslik: 'Tanker frekansını tuşla', telsizAlt: '1–4 tuşları · T kapat', telsizTamam: '📡 Çağrı gitti!', b_kol: '🛢 YAĞ KOLU', b_pompa: '🌡 POMPA', mikrofon: 'Mikrofon', varsayilan: 'Varsayılan', grafik: 'Grafik', kalite0: 'Düşük', kalite1: 'Orta', kalite2: 'Yüksek', grafikNot: 'Gölge ve çözünürlük hemen değişir; yol kenarındaki ağaç ve süs yoğunluğu oyunu yeniden açınca.', yakitYazi: (n) => '⛽ Yakıt %' + n, canYazi: (n) => '🔧 Kamyon %' + n, karakterSec: 'Karakterin (alınmış olanı seçemezsin)', bos: 'Boş', sonsuzKisa: 'Sonsuz', sonsuzBitti: (m) => '🛣 ' + m + ' m gittiniz!', rekor: (m) => '🏆 Rekor: ' + m + ' m', yeniRekor: '🏆 YENİ REKOR!', gidilen: (m) => '🛣 ' + m + ' m', ilkKez: 'İlk kez mi? Eğitimle başlayın — her işi tek tek gösterir.', basla: '▶ Başla',
@@ -110,7 +110,7 @@ const S = {
   },
   en: {
     menuAciklama: "The driver drives, the passenger helps out, the crew in the back fights fuel, flat tyres, fires and the police. If the truck stops, it's game over. 2–4 players.",
-    haydutAd: 'BANDIT', adin: 'Your name', odaKur: 'Create room', kod: 'CODE', katil: 'Join', oyuncu: 'Player',
+    haydutAd: 'BANDIT', adin: 'Your name', ttAdYer: 'Your TikTok username (for streaming, once)', odaKur: 'Create room', kod: 'CODE', katil: 'Join', oyuncu: 'Player',
     tuslar: '⌨ Controls', ayarlar: '⚙ Settings', kapat: 'Close (Esc)', ses: 'SOUND', oyuncular: 'PLAYERS', dilBaslik: 'DİL / LANGUAGE', ileri: '👀 AHEAD',
     asamaSec: 'Choose a stage', sadeceSahip: 'The host picks the stage', egitimKisa: 'Tutorial', dagKisa: 'Mountain', dagAd: '⛰ Mountain road · climb along the cliff', telsizBaslik: 'Dial the tanker frequency', telsizAlt: 'Keys 1–4 · T to close', telsizTamam: '📡 Call sent!', b_kol: '🛢 OIL LEVER', b_pompa: '🌡 PUMP', mikrofon: 'Microphone', varsayilan: 'Default', grafik: 'Graphics', kalite0: 'Low', kalite1: 'Medium', kalite2: 'High', grafikNot: 'Shadows and resolution change right away; roadside trees and details change after restarting the game.', yakitYazi: (n) => '⛽ Fuel ' + n + '%', canYazi: (n) => '🔧 Truck ' + n + '%', karakterSec: 'Your character (taken ones are locked)', bos: 'Free', sonsuzKisa: 'Endless', sonsuzBitti: (m) => '🛣 You made it ' + m + ' m!', rekor: (m) => '🏆 Record: ' + m + ' m', yeniRekor: '🏆 NEW RECORD!', gidilen: (m) => '🛣 ' + m + ' m', ilkKez: 'First time? Start with the tutorial — it walks you through every job.', basla: '▶ Start',
     sonsuzAd: '∞ Endless road · go as far as you can', asamaAd: (n, m) => (n ? 'Stage ' + n : '🎓 Tutorial') + ' · ' + m + ' m', egBaslik: (i, n) => '🎓 Tutorial ' + i + '/' + n,

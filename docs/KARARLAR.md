@@ -177,6 +177,14 @@ Sahibinin telefon yayını için istekleri:
 - **Polis kamerası:** kovalamacada kamera eskisi kadar uzaklaşmaz; geriye kayar, kasa ve arkadaki polis yakından görünür.
 Neden: oyun telefonda dikey izleniyor; çok yazı ve uzak kamera seyircinin ne olduğunu anlamasını zorlaştırıyordu.
 
+## 2026-12-16 — TikTok kendiliğinden bağlanır, Steam kapalı, kamyon hep kendi gider
+- Sahibi canlı yayında yorumların ve beğenilerin oyuna gelmediğini söyledi (sebep buradan görülemedi: bağlantı tek seferlikti, yayın açılmadan denenip düşünce bir daha denenmiyordu).
+- Artık ayar gerekmez: oda sahibi arka planda 6 sn'de bir TikFinity köprüsünü (`ws://localhost:21213`) dener; masaüstünde kayıtlı kullanıcı adıyla (açılış menüsünde bir kez yazılır) 20 sn'de bir TikTok'a bağlanmayı dener. Kopunca yeniden bağlanır. ⚙ düğmesinin köşesindeki nokta durumu gösterir (yeşil bağlı).
+- Steam bağlantısı kapatıldı (`ROADHOGS_STEAM=1` ile açılır): oyun hep PeerJS ile kurulur. Steam sayfası hazır olunca yeniden açılacak.
+- Şoför koltuğu boşken kamyon hep kendi gider; "kamyon kendi gitsin" ayarı kalktı. Oyun hep sonsuz yolda.
+- Kamyon ~3 kat dayanıklı (`HASAR_CARPAN` 0.35): yayın uzun sürsün.
+- Oda adı oyun ekranında yazmaz (lobide görünür).
+
 ## Açık kararlar
 - **İsim:** "Road Hogs" kalıcı mı; marka/Steam araması sahibinde.
 - **Fiyat ve çıkış biçimi:** erken erişim mi, tam sürüm mü.
