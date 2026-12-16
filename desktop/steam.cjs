@@ -7,8 +7,11 @@ const { ipcMain } = require('electron');
 // Steamworks'te Road Hogs'un kendi numarası (App ID) alınınca buraya yazılır.
 const APP_ID = Number(process.env.ROADHOGS_APPID) || 480;
 
+// Steam bağlantısı şimdilik kapalı (sahibinin isteği, 2026-12-16: TikTok yayınına engel olmasın, oyun hep PeerJS ile kurulur).
+// Açmak için ROADHOGS_STEAM=1 ortam değişkeniyle başlat; Steam sayfası hazır olunca varsayılan yeniden açılır.
+const STEAM_ACIK = process.env.ROADHOGS_STEAM === '1';
 let sw = null, istemci = null;
-try {
+if (STEAM_ACIK) try {
   sw = require('steamworks.js');
   istemci = sw.init(APP_ID);
 } catch (e) {

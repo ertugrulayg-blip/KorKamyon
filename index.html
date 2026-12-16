@@ -20,6 +20,7 @@
   #rol{position:absolute;left:12px;top:10px;font-size:14px;line-height:1.5;max-width:46vw}
   #rol b{font-size:20px}
   #sag{position:absolute;right:12px;top:10px;text-align:right;font-size:15px;font-weight:700}
+  #oda{display:none} /* oda adı oyun ekranında yazmaz (lobide görünür) */
   #yakit,#can{position:relative;width:220px;height:24px;border:2px solid #fff;border-radius:12px;overflow:hidden;margin:4px 0 4px auto;background:rgba(0,0,0,.35)}
   #yakit i,#can i{display:block;height:100%;background:#7bd389}
   #yakit b,#can b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff;text-shadow:0 1px 3px #000}
@@ -41,6 +42,8 @@
   #yakit.az{border-color:#ff5a5f;animation:yakitAz .7s infinite alternate}@keyframes yakitAz{to{box-shadow:0 0 16px 4px #ff5a5f}}
   #afis{position:absolute;left:0;right:0;top:22%;text-align:center;font-size:26px;font-weight:900}
   #afis div{margin:6px 0}
+  /* TikTok bağlantı noktası (⚙ düğmesinin köşesinde): yeşil bağlı, kırmızı bağlı değil */
+  #ayarBtn{position:relative}#ttNokta{position:absolute;right:-2px;top:-2px;width:10px;height:10px;border-radius:50%;background:#ff5a5f;border:2px solid #101418;display:none}#ttNokta.bagli{background:#3ddc84}#ttNokta.baglaniyor{background:#ffd23f}
   #afis .uyari{color:#ffe14d}#afis .buyuk{font-size:54px}#afis .msj{font-size:18px}
   body.yayin #afis .buyuk{font-size:30px}
   #dok{position:fixed;inset:0;display:none;pointer-events:none}
@@ -172,6 +175,7 @@
   <h1>🚚 Road Hogs</h1>
   <p data-t="menuAciklama"></p>
   <input id="ad" maxlength="12" data-tp="adin">
+  <input id="ttAd" maxlength="40" data-tp="ttAdYer" style="display:none">
   <button id="kur" data-t="odaKur"></button>
   <div class="sat"><input id="kod" maxlength="4" data-tp="kod"><button id="katil" class="iki" data-t="katil"></button></div>
   <div id="steamNot" data-t="steamNot"></div>
@@ -186,7 +190,7 @@
 <div id="asama"></div>
 <div id="erzakPen" style="display:none"><div class="ust"></div><div class="urunler"></div><div class="bos"></div><div class="alt"></div></div>
 <div id="telsiz" style="display:none"><div class="ust">📻 <span></span></div><div class="kod"></div><div class="tuslar"><b data-n="1">1</b><b data-n="2">2</b><b data-n="3">3</b><b data-n="4">4</b></div><div class="alt"></div></div>
-<div id="dugmeler"><b id="kamBtn" title="C">🎥</b><b id="ayarBtn" title="O">⚙</b></div>
+<div id="dugmeler"><b id="kamBtn" title="C">🎥</b><b id="ayarBtn" title="O">⚙<i id="ttNokta"></i></b></div>
 <div id="ayar" class="panel kapali"><div class="kart2">
   <h2 data-t="ayarlar"></h2>
   <div class="ayardug"><b id="davetBtn" data-t="davet"></b><b id="mikBtn"></b><b id="tusBtn" title="H" data-t="tuslar"></b></div>
@@ -271,6 +275,6 @@
     <b data-k="s" class="kucuk" data-t="b_kalk"></b><b data-k="t" class="kucuk" data-t="b_tanker"></b><b data-k="u" class="kucuk" data-t="b_kol"></b><b data-k="sp" class="kucuk" data-t="b_pompa"></b>
   </div>
 </div>
-<script type="module" src="src/main.js?v=96"></script>
+<script type="module" src="src/main.js?v=97"></script>
 </body>
 </html>
