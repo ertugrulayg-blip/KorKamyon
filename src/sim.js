@@ -6,7 +6,7 @@ export const toCab = (x, z) => { tX = x * cpc - (z - HZ) * cps; tZ = HZ + x * cp
 
 // ---------- oyun durumu (yalnız oda sahibinde) ----------
 export const players = new Map();
-export const T = { durT: 0, durBek: 0, tok: 100, erzak: { muz: 4, portakal: 3, et: 2 }, izg: [], tesisKasa: 0, X: 0, Z: 0, th: 0, v: 0, steer: 0, fuel: 100, flat: [0, 0, 0, 0], rep: [0, 0, 0, 0], pax: 0, paz: 0, state: 'lobby', t: 0, nextFlat: 30, lv: 1, hedef: 100, ol: {}, egitim: -1, egT: 0, yildiz: 0, dmg: [0, 0, 0, 0], hitCd: 0, phi: 0, oilCd: 0, autoT: 0, heat: 0, stall: false, rain: 0, wipeT: 0, nFire: 60, nBot: 50, ej: [0, 0, 0], ejT: [0, 0, 0], msg: '', msgT: 0, why: '', gas: 0, br: 0, sig: 0 };
+export const T = { engel: [], durT: 0, durBek: 0, tok: 100, erzak: { muz: 4, portakal: 3, et: 2 }, izg: [], tesisKasa: 0, X: 0, Z: 0, th: 0, v: 0, steer: 0, fuel: 100, flat: [0, 0, 0, 0], rep: [0, 0, 0, 0], pax: 0, paz: 0, state: 'lobby', t: 0, nextFlat: 30, lv: 1, hedef: 100, ol: {}, egitim: -1, egT: 0, yildiz: 0, dmg: [0, 0, 0, 0], hitCd: 0, phi: 0, oilCd: 0, autoT: 0, heat: 0, stall: false, rain: 0, wipeT: 0, nFire: 60, nBot: 50, ej: [0, 0, 0], ejT: [0, 0, 0], msg: '', msgT: 0, why: '', gas: 0, br: 0, sig: 0 };
 export const TKS = { st: 0, x: 3.3, z: -50, valve: 0, vp: 0, t: 0 };
 export const NZ = { p: [0, -5, 0], holder: null, hand: 0, dock: false };
 export const AIR = [0, 1.8, ARKA + 0.45], AH = { p: AIR.slice(), holder: null, hand: 0 }; // basınç hortumu: kasanın arkasındaki kompresörden alınır, patlak lastiğe yaklaştırılır
@@ -171,7 +171,8 @@ function izgaraAdim(dt) {
   for (const s of T.izg) { s.t += dt; if (s.t >= YANMA && !s.yandi) { s.yandi = true; say('etYandi'); } }
   T.izgara = T.izg.length ? 0.3 : 0;
 }
-export const yarala = (q, n) => { if (q && !q.bot && !q.yd && q.dead <= 0 && T.state === 'run') q.can = Math.max(0, q.can - n); }; // oyuncunun canı azalır
+// Oyuncuların canı yok (sahibinin isteği, 2026-12-16): darbeler savurur, sersemletir ama kimse bayılmaz.
+export const yarala = () => {};
 export function hitPlayer(a, q, fx, fz) {
   if (q.sez) sezFirla(q, fx * 2, fz * 2); // şezlongdakine vurulursa fırlar
   if (a.bot && q.seat) return;
@@ -182,13 +183,7 @@ export function hitPlayer(a, q, fx, fz) {
 }
 export function stepPlayer(pl, dt) {
   const P = pl.P, Q = pl.Q, I = pl.inp;
-  if (I.c !== undefined && I.c !== pl.lc) { pl.lc = I.c; if (T.state === 'run' && pl.seat !== 2) say('tankerYolcu'); else if (T.state === 'run' && TKS.st === 0) { /* tanker: yalnız yolcu */ if (T.fuel >= 50) say('tankerDolu'); else { puan(pl, 10); TKS.st = 1; TKS.z = -50; TKS.x = 3.3; TKS.valve = 0; say('tankerCagirdi', pl.name); } } }
   if (pl.dead > 0) { pl.dead -= dt; if (pl.dead <= 0) { place(pl, rnd(-0.8, 0.8), 4, rnd(-4.5, -1.5)); pl.can = Math.max(pl.can, 60); } return; }
-  // can: zamanla yavaşça dolar (ekip toksa daha hızlı); sıfırlanınca oyuncu bayılır, birkaç saniye sonra kasaya döner
-  if (!pl.bot && !pl.yd && T.state === 'run') { // seyirci yardımcıları bayılmaz
-    if (pl.can <= 0) { pl.can = 0; if (pl.seat) unseat(pl); pl.dead = 3.5; pl.sez = 0; pl.tahta = 0; pl.kasa = 0; eldenBirak(pl); pl.pin = [null, null]; if (NZ.holder === pl.id) dropNozzle(); puan(pl, -15, 'bayilma'); say('bayildi', pl.name); return; }
-    pl.can = Math.min(100, pl.can + dt * (T.ol.erzak ? (T.tok > 50 ? 0.8 : T.tok > 0 ? 0.3 : 0) : 0.5)); // zamanla iyileşir, tokken daha hızlı
-    if (FIRE.on && !pl.seat && Math.hypot(pl.P[0] - FIRE.x, pl.P[2] - FIRE.z) < 1.1) yarala(pl, dt * 10); } // ateşin içinde durmak yakar
   if (I.s !== undefined && I.s !== pl.ls) {
     pl.ls = I.s;
     if (pl.seat) unseat(pl);
@@ -206,7 +201,7 @@ export function stepPlayer(pl, dt) {
   if (pl.seat === 2 && I.sp && T.state === 'run') { T.pompaT = 0.25; T.heat = Math.max(0, T.heat - dt * 12); T.sogutan = pl; T.coolT = 0.3; } // yolcu: soğutma pompası (basılı tut)
   if (pl.seat === 2 && I.u && !pl.kolU && T.state === 'run') { T.kolT = KOL_T; if (T.oilCd > 0) say('yagBekle', Math.ceil(T.oilCd)); else if (PC.st === 1 || PC.st === 2) { pourOil(pl); say('yagKol', pl.name); } else say('yagPolisYok'); }
   pl.kolU = !!I.u;
-  if (pl.sez) { poseSez(pl); if (T.state === 'run' && !pl.bot) pl.can = Math.min(100, pl.can + dt * 2); return; } // şezlongda keyif: can hızlı dolar
+  if (pl.sez) { poseSez(pl); return; } // şezlongda keyif
   if (pl.seat) { if (T.state === 'run' && !(T.cd > 0) && !chase()) pl.seatT += dt; if (pl.seatT >= SEAT_T) eject(pl); else { poseSeat(pl); return; } } // koltukta 30 saniyeden fazla kalan fırlar
   const st = pl.stun > 0; pl.stun -= dt; pl.gndT -= dt; pl.jumpT -= dt; pl.punchCd -= dt; pl.punchT -= dt;
   const mx = st ? 0 : I.mx || 0, mz = st ? 0 : I.mz || 0, ml = Math.min(1, Math.hypot(mx, mz));
@@ -539,13 +534,17 @@ export function stepTruck(dt) {
   T.pax = -T.v * omt * 0.75 + (off ? Math.sin(T.t * 23) * 3 : 0); T.paz = -((T.v - ov) / dt) * 0.6;
   if (HARITA) { T.pax += Math.sin(T.t * 13.7) * Math.sin(T.t * 4.1) * T.v * 0.14 * (1 - koyK(T.Z)); /* asfaltta sarsmaz */ T.paz -= 9.8 * yokus * 0.45; } // dağ: toprak yol sarsar, yokuş kasadakileri geriye iter
   if (!run) return;
-  { const once = T.fuel; T.fuel = Math.max(0, T.fuel - dt * (0.45 + gas * 0.75 + Math.max(0, HARITA ? egim(T.Z) : 0) * gas * 4)); for (const e of [40, 25, 10]) if (once > e && T.fuel <= e && TKS.st === 0) say('yakitAz', e); } // azaldıkça uyarı
+  { // yakıt: eskisinin yarı hızında biter (2026-12-16); azaldıkça uyarı
+    const once = T.fuel, harcama = (0.45 + gas * 0.75 + Math.max(0, HARITA ? egim(T.Z) : 0) * gas * 4) * YAKIT_CARPAN;
+    T.fuel = Math.max(0, T.fuel - dt * harcama);
+    for (const e of [40, 25, 10]) if (once > e && T.fuel <= e) say('yakitAz', e);
+  }
+  engelAdim(); // seyircinin yola koyduğu engeller
   if (!HARITA) for (const o of OBS) if (!o.hit && o.z - T.Z > ARKA && o.z - T.Z < 5.6 && Math.abs(o.x - T.X) < (o.w || 1.5) + 1) { o.hit = true; jolt(0, 2.2); carpti(); if (Math.random() < 0.5) kenarKir(o.x > T.X ? 1 : -1, rnd(ARKA, 0)); if (o.gate) { T.v *= 0.3; T.dmg[o.x > T.X ? 0 : 1] += 18; say('kapaliSerit'); } else { T.v *= 0.4; say('engel'); } for (const p of players.values()) if (!p.seat) for (let i = 2; i < 21; i += 3) p.Q[i] -= 0.1; }
   if (HARITA) dagTaslari(oz, auto);
   if (!HARITA) for (const b of BUMP) if (oz < b && T.Z >= b && Math.abs(T.X - cx(b)) < 7) {
     for (const p of players.values()) if (!p.seat) { if (T.v > BUMP_V) yarala(p, 6); for (let i = 1; i < 21; i += 3) p.Q[i] -= T.v > BUMP_V ? 0.14 : 0.05; } // hızlı tümsek: kasadakiler sarsılıp hırpalanır
     if (auto) {} else if (T.v > BUMP_V) { jolt((Math.random() < 0.5 ? -1 : 1) * 1.7, 0); const c = [0, 1, 2, 3].filter((w) => !T.flat[w]); if (c.length) { const w = c.includes(0) || c.includes(1) ? c.filter((w) => w < 2)[(Math.random() * c.filter((w) => w < 2).length) | 0] : c[0]; T.flat[w] = 1; say('tumsekPat', w); carpti(20); } }
-    else say('tumsekYavas');
   }
   // lastik kendiliğinden patlamaz: yalnız bariyere çarpınca ya da tümsekten hızlı geçince (aşağıda ve tümsek kodunda)
   if (T.egitim >= 0) {}
@@ -555,7 +554,9 @@ export function stepTruck(dt) {
   if (Math.abs(T.v) >= 0.4) T.durBek = 0;
   if (Math.abs(T.v) > 1.5) T.durT = 0;
   // tesis: kamyon tesisin önünde durunca satıcı arabası yanaşır (korkuluğun o yanı açılır); kalkınca gider
-  { const t = T.ol.erzak && T.state === 'run' && Math.abs(T.v) < 0.4 && T.t > 6 && T.X - cx(T.Z) < -(HARITA ? DAG.yol + 2.5 : 10.5) ? tesisYakin(HARITA, T.Z) : undefined; // kamyon cebin içinde durmuş olmalı
+  { const cepte = T.state === 'run' && Math.abs(T.v) < 0.4 && T.t > 6 && T.X - cx(T.Z) < -(HARITA ? DAG.yol + 2.5 : 10.5) ? tesisYakin(HARITA, T.Z) : undefined; // kamyon cebin içinde durmuş olmalı
+    if (cepte !== undefined && T.fuel < 100) { if (!T.benzinlik) say('benzinlik'); T.benzinlik = 1; T.fuel = Math.min(100, T.fuel + dt * 8); T.durT = 0; } else T.benzinlik = 0; // tesiste benzin alınır (durma sayacı işlemez)
+    const t = T.ol.erzak ? cepte : undefined;
     if (t !== undefined && !DOK.on) { DOK.on = true; if (T.tesisSon !== t + (T.tur || 0) * 1e4) { T.tesisSon = t + (T.tur || 0) * 1e4; T.tesisKasa = 3; } say('saticiGeldi'); }
     else if (t === undefined && DOK.on) DOK.on = false;
     for (const k of KENAR) if (k.s < 0 && k.z1 > DOK.a[2] && k.z0 < DOK.b[2]) k.b.on = !k.kirik && !DOK.on; }
@@ -566,11 +567,33 @@ export function stepTruck(dt) {
     if (T.yeniRekor) { oyun.rekor = m; try { localStorage.setItem('kk-rekor', m); } catch (e) {} }
   }
 }
+// ---------- seyircinin yola koyduğu engeller ----------
+// Seyirci yorumla ("engel") kamyonun önüne, gittiği şeride bir engel koyar (yan durmuş araba ve koniler, üstünde adı).
+// Kendi giden kamyon engelden kaçmaz: çarpınca sert yavaşlar, sarsılır. Şoför direksiyonla kaçabilir.
+export const ENGEL_ILERI = 60, ENGEL_EN = 3; // kamyonun kaç m önüne konur; yarı genişlik (m)
+const YAKIT_CARPAN = 0.5; // yakıt harcaması çarpanı (1 eski hız)
+export function engelKoy(nick) {
+  if (T.state !== 'run' || HARITA || T.engel.length >= 3) return false;
+  const z = T.Z + ENGEL_ILERI, x = cx(z) + clamp(T.X - cx(T.Z), -5, 5); // kamyonun şu anki şeridinde
+  T.engel.push({ x, z, nick, hit: false });
+  return true;
+}
+function engelAdim() {
+  for (const e of T.engel) {
+    if (e.hit || e.z - T.Z > 5.6 || e.z - T.Z < ARKA) continue;
+    if (Math.abs(e.x - T.X) > ENGEL_EN + 1.2) continue;
+    e.hit = true; T.v *= 0.3; T.dmg[e.x > T.X ? 0 : 1] += 6; jolt(0, 2.2); carpti();
+    for (const p of players.values()) if (!p.seat) for (let i = 2; i < 21; i += 3) p.Q[i] -= 0.1;
+    say('ttEngelCarpti', e.nick);
+  }
+  T.engel = T.engel.filter((e) => e.z > T.Z - 30); // geride kalan engel kalkar
+}
 // Sonsuz yol: kamyon 2300 m'yi geçince 2000 m geri alınır. Yol aynı olduğu için kimse fark etmez; yoldaki yağ,
 // polis noktaları ve çarpılmış engeller de yeni yerlerine taşınır.
 function donguBasa() {
   T.Z -= PER; T.tur = (T.tur || 0) + 1;
   for (const o of OIL) o[1] -= PER;
+  for (const e of T.engel) e.z -= PER;
   for (const o of OBS) if (o.es === undefined) o.hit = false; // yeni tur: engeller yerinde
   for (const o of OBS) if (o.es !== undefined) { OBS[o.es].hit = o.hit; o.hit = false; } // az önce çarpılan kopya, aslında da çarpılmış kalsın
   const S = PC; S.used = S.used || []; const son = S.used[POLZ.length - 1]; S.used = []; if (son) S.used[0] = 1; // son polis noktası = ilkinin kopyası
@@ -589,7 +612,7 @@ export function startGame(lv = oyun.lv) {
 }
 export function resetGame() {
   Object.assign(T, { X: 0, Z: 0, th: 0, v: 0, steer: 0, fuel: 100, flat: [0, 0, 0, 0], rep: [0, 0, 0, 0], state: 'lobby', t: 0, cd: 0, dmg: [0, 0, 0, 0], hitCd: 0, phi: 0, oilCd: 0, autoT: 0, heat: 0, stall: false, rain: 0, wipeT: 0, nFire: rnd(40, 55), nBot: rnd(50, 65), isiUyari: false, sogutan: null, yildiz: 0, egitim: -1, egT: 0, ol: {}, ej: [0, 0, 0], ejT: [0, 0, 0], nextFlat: rnd(18, 28), msg: '', msgT: 0, why: '', sig: 0 });
-  Object.assign(TKS, { st: 0, z: -50, valve: 0, vp: 0 }); NZ.holder = null; NZ.dock = false; AH.holder = null; AH.p = AIR.slice(); DH.holder = null; DH.p = DRL.slice(); Object.assign(PC, { st: 0, z: -45, hp: 100, slip: 0, used: [], geri: 0, darbe: 0 }); OIL.length = 0; if (BOT) { players.delete(BOT.id); BOT = null; } FIRE.on = false; EX.holder = null; EX.p = EXT.slice(); for (const c of CR) Object.assign(c, { x: c.x0, z: c.z0, vx: 0, vz: 0, lift: 0, lost: false }); for (const p of players.values()) { p.seatT = 0; p.seatCd = 0; p.tahta = 0; p.cakT = 0; } for (const k of KENAR) { k.kirik = false; k.b.on = true; } for (const k of DKAYA) k.vurdu = 0; T.dus = null; DOK.on = false; T.durT = 0; T.tok = 100; T.erzak = { muz: 4, portakal: 3, et: 2 }; T.izg = []; for (const p of players.values()) { p.kasa = 0; p.elde = ''; p.sez = 0; p.izgT = 0; p.kalkS = 0; p.can = 100; } for (const o of OBS) o.hit = false;
+  Object.assign(TKS, { st: 0, z: -50, valve: 0, vp: 0 }); NZ.holder = null; NZ.dock = false; AH.holder = null; AH.p = AIR.slice(); DH.holder = null; DH.p = DRL.slice(); Object.assign(PC, { st: 0, z: -45, hp: 100, slip: 0, used: [], geri: 0, darbe: 0 }); OIL.length = 0; if (BOT) { players.delete(BOT.id); BOT = null; } FIRE.on = false; EX.holder = null; EX.p = EXT.slice(); for (const c of CR) Object.assign(c, { x: c.x0, z: c.z0, vx: 0, vz: 0, lift: 0, lost: false }); for (const p of players.values()) { p.seatT = 0; p.seatCd = 0; p.tahta = 0; p.cakT = 0; } for (const k of KENAR) { k.kirik = false; k.b.on = true; } for (const k of DKAYA) k.vurdu = 0; T.dus = null; DOK.on = false; T.engel = []; T.benzinlik = 0; T.durT = 0; T.tok = 100; T.erzak = { muz: 4, portakal: 3, et: 2 }; T.izg = []; for (const p of players.values()) { p.kasa = 0; p.elde = ''; p.sez = 0; p.izgT = 0; p.kalkS = 0; p.can = 100; } for (const o of OBS) o.hit = false;
 }
 export function simStep(dt) { stepAir(dt);
   cpc = Math.cos(T.phi); cps = Math.sin(T.phi);
@@ -600,4 +623,4 @@ export function simStep(dt) { stepAir(dt);
   for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) { const p = L[a], q = L[b]; if (p.seat || q.seat || p.dead > 0 || q.dead > 0) continue; for (const k of [0, 1]) { const i = k * 3, dx = q.P[i] - p.P[i], dy = q.P[i + 1] - p.P[i + 1], dz = q.P[i + 2] - p.P[i + 2], d = Math.hypot(dx, dy, dz) || 1e-6; if (d < 0.56) { const s = ((0.56 - d) / d) * 0.5; p.P[i] -= dx * s; p.P[i + 2] -= dz * s; q.P[i] += dx * s; q.P[i + 2] += dz * s; } } }
 }
 export const r2 = (v) => Math.round(v * 100) / 100;
-export const snap = () => ({ t: 's', T: { tt: T.tt && T.tt.on ? [Math.floor(T.tt.kalp), T.tt.esik, T.tt.akis.map((a) => a.slice(0, 3)), T.tt.gul, T.tt.sez, T.tt.bela, Math.ceil(T.tt.belaT)] : 0, lv: T.state === 'lobby' ? oyun.lv : T.lv, ac: oyun.acik, hd: T.hedef, gr: T.geri ? 1 : 0, tk: T.ol.erzak ? Math.round(T.tok) : -1, ez: [T.erzak.muz, T.erzak.portakal, T.erzak.et], iz2: T.izg.map((s) => Math.round(s.t)), dr: T.durT > 0 && T.state === 'run' ? Math.ceil(DUR_SURE - T.durT) : 0, dk: DOK.on ? 1 : 0, tks: T.tesisKasa, iz: T.izgara > 0 ? 1 : 0, pm: T.pompaT > 0 ? 1 : 0, hr: HARITA, du: T.dus ? [r2(T.dus.y), r2(T.dus.r)] : 0, kl: r2(T.kolT || 0), kk: KENAR.map((k) => (k.kirik ? 1 : 0)).join(''), sn: T.sonsuz ? 1 : 0, tp: Math.round(toplam()), rk: oyun.rekor, yr: T.yeniRekor ? 1 : 0, yz: T.yildiz, eg: T.egitim, X: T.X, Z: T.Z, th: T.th, v: T.v, st: T.steer, f: T.fuel, fl: T.flat, rp: T.rep, dm: T.dmg.map(Math.ceil), ph: Math.round(T.phi * 1000) / 1000, ht: Math.round(T.heat), sl: T.stall ? 1 : 0, rn: T.rain, wp: T.wipeT > 0 ? 1 : 0, ej: T.ej, s: T.state, cd: Math.ceil(T.cd || 0), m: T.msgT > 0 ? T.msg : '', g: T.gas, b: T.br, why: T.why, sg: T.sig, oh: OBS.map((o, i) => (o.hit ? i : -1)).filter((i) => i >= 0) }, k: [TKS.st, TKS.x, TKS.z, TKS.valve > 0 ? 1 : 0, TKS.vp], n: [NZ.p[0], NZ.p[1], NZ.p[2], NZ.dock ? 1 : 0], a: [r2(AH.p[0]), r2(AH.p[1]), r2(AH.p[2]), AH.holder ? 1 : 0], d: [r2(DH.p[0]), r2(DH.p[1]), r2(DH.p[2]), DH.holder ? 1 : 0], q: [PC.st, r2(PC.x), r2(PC.z), Math.max(0, Math.ceil(PC.hp)), PC.slip > 0 ? 1 : 0, PC.used.slice(), T.oilCd > 0 ? Math.ceil(T.oilCd) : 0, r2(PC.darbe || 0)], ol: OIL, cr: CR.map((c) => (c.lost ? 0 : [r2(c.x), r2(c.z), r2(c.lift || 0)])), fr: FIRE.on ? [FIRE.x, FIRE.z, Math.ceil(FIRE.hp)] : 0, x: [r2(EX.p[0]), r2(EX.p[1]), r2(EX.p[2]), EX.holder ? 1 : 0], p: [...players.values()].map((p) => ({ pu: Math.round(p.puan || 0), ...(T.state === 'over' || T.state === 'win' ? { ist: { ...p.ist, surus: Math.round(p.sure.surus), yolcu: Math.round(p.sure.yolcu), temiz: Math.round(p.sure.enTemiz) } } : {}), bt: p.bot ? 1 : 0, ...(p.yd ? { yd: 1, is: p.is || '', gs: Math.ceil(p.gorevT || 0) } : {}), id: p.id, n: p.name, c: p.ci, s: p.seat, st: p.seat ? Math.max(0, Math.ceil(SEAT_T - p.seatT)) : 0, y: r2(p.yaw), d: p.dead > 0 ? 1 : 0, h: (p.pin[0] ? 1 : 0) | (p.pin[1] ? 2 : 0), th: p.tahta ? 1 : 0, cn: Math.round(p.can ?? 100), kz: p.kasa ? 1 : 0, sz: p.sez || 0, ed: p.elde || '', ig: 0, ck: r2((p.cakT || 0) / 2.2), P: Array.from(p.P, r2) })) });
+export const snap = () => ({ t: 's', T: { tt: T.tt && T.tt.on ? [Math.floor(T.tt.kalp), T.tt.esik, T.tt.akis.map((a) => a.slice(0, 3)), T.tt.gul, T.tt.sez, T.tt.bela, Math.ceil(T.tt.belaT)] : 0, lv: T.state === 'lobby' ? oyun.lv : T.lv, ac: oyun.acik, hd: T.hedef, gr: T.geri ? 1 : 0, tk: T.ol.erzak ? Math.round(T.tok) : -1, ez: [T.erzak.muz, T.erzak.portakal, T.erzak.et], iz2: T.izg.map((s) => Math.round(s.t)), dr: T.durT > 0 && T.state === 'run' ? Math.ceil(DUR_SURE - T.durT) : 0, dk: DOK.on ? 1 : 0, tks: T.tesisKasa, iz: T.izgara > 0 ? 1 : 0, pm: T.pompaT > 0 ? 1 : 0, hr: HARITA, du: T.dus ? [r2(T.dus.y), r2(T.dus.r)] : 0, kl: r2(T.kolT || 0), kk: KENAR.map((k) => (k.kirik ? 1 : 0)).join(''), sn: T.sonsuz ? 1 : 0, tp: Math.round(toplam()), rk: oyun.rekor, yr: T.yeniRekor ? 1 : 0, yz: T.yildiz, eg: T.egitim, X: T.X, Z: T.Z, th: T.th, v: T.v, st: T.steer, f: T.fuel, fl: T.flat, rp: T.rep, dm: T.dmg.map(Math.ceil), ph: Math.round(T.phi * 1000) / 1000, ht: Math.round(T.heat), sl: T.stall ? 1 : 0, rn: T.rain, wp: T.wipeT > 0 ? 1 : 0, ej: T.ej, s: T.state, cd: Math.ceil(T.cd || 0), m: T.msgT > 0 ? T.msg : '', g: T.gas, b: T.br, why: T.why, sg: T.sig, oh: OBS.map((o, i) => (o.hit ? i : -1)).filter((i) => i >= 0), en: T.engel.map((e) => [r2(e.x), r2(e.z), e.nick, e.hit ? 1 : 0]) }, k: [TKS.st, TKS.x, TKS.z, TKS.valve > 0 ? 1 : 0, TKS.vp], n: [NZ.p[0], NZ.p[1], NZ.p[2], NZ.dock ? 1 : 0], a: [r2(AH.p[0]), r2(AH.p[1]), r2(AH.p[2]), AH.holder ? 1 : 0], d: [r2(DH.p[0]), r2(DH.p[1]), r2(DH.p[2]), DH.holder ? 1 : 0], q: [PC.st, r2(PC.x), r2(PC.z), Math.max(0, Math.ceil(PC.hp)), PC.slip > 0 ? 1 : 0, PC.used.slice(), T.oilCd > 0 ? Math.ceil(T.oilCd) : 0, r2(PC.darbe || 0)], ol: OIL, cr: CR.map((c) => (c.lost ? 0 : [r2(c.x), r2(c.z), r2(c.lift || 0)])), fr: FIRE.on ? [FIRE.x, FIRE.z, Math.ceil(FIRE.hp)] : 0, x: [r2(EX.p[0]), r2(EX.p[1]), r2(EX.p[2]), EX.holder ? 1 : 0], p: [...players.values()].map((p) => ({ pu: Math.round(p.puan || 0), ...(T.state === 'over' || T.state === 'win' ? { ist: { ...p.ist, surus: Math.round(p.sure.surus), yolcu: Math.round(p.sure.yolcu), temiz: Math.round(p.sure.enTemiz) } } : {}), bt: p.bot ? 1 : 0, ...(p.yd ? { yd: 1, is: p.is || '', gs: Math.ceil(p.gorevT || 0) } : {}), id: p.id, n: p.name, c: p.ci, s: p.seat, st: p.seat ? Math.max(0, Math.ceil(SEAT_T - p.seatT)) : 0, y: r2(p.yaw), d: p.dead > 0 ? 1 : 0, h: (p.pin[0] ? 1 : 0) | (p.pin[1] ? 2 : 0), th: p.tahta ? 1 : 0, cn: Math.round(p.can ?? 100), kz: p.kasa ? 1 : 0, sz: p.sez || 0, ed: p.elde || '', ig: 0, ck: r2((p.cakT || 0) / 2.2), P: Array.from(p.P, r2) })) });

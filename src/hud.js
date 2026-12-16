@@ -5,7 +5,7 @@ import { net, ui } from './state.js';
 import { SEZ, BOY, $, ASAMA, BUMP, BUMP_V, COL, DOK, TESIS, zeminY, DAG, dagSag, dagSol, DKAYA, DTAS, DTBOLGE, GATE, HARITA, HZ, KENAR, LEN, POLZ, WHEEL, cx, egim, haritaSec, yH } from './world.js';
 import { PISME, YANMA, POMPA, POMPA_SAP, BARBEKU, DEPO, KOL_T, RAD, SPOT, TAHTA, TEZGAH } from './sim.js';
 import { barbeku, izgaraEt, koz, satici, saticiKasa, pompaKol, vites, aynaKam, aynaM, aynaRT, ibreHiz, ibreIsi, kabinIc, kabinSus, SIS, dagG, dagKur, haritaIsik, kirikM, tahtaRenk, telsizM, yagKolu } from './scene.js';
-import { BG, CG, GRAY, M, SG, SKY, UP, add, airA, airHose, airTip, bitis, cabG, cabIn, cam, cam2, crM, dmgDent, dmgMark, dmgTag, drA, drBit, drCable, drill, exM, fireG, flames, fogS, glass, hoseMat, hpTag, koltuk, marks, needle, nozzle, obsMesh, oilM, pedB, pedG, pivot, pol, polL, polPark, rainP, ren, scene, steam, swheel, tanker, truck, v1, v2, valve, wheels, world } from './scene.js';
+import { BG, CG, GRAY, M, SG, SKY, UP, add, airA, airHose, airTip, bitis, cabG, cabIn, cam, cam2, crM, dmgDent, dmgMark, dmgTag, drA, drBit, drCable, drill, exM, fireG, flames, fogS, glass, hoseMat, hpTag, koltuk, marks, needle, nozzle, engelMesh, obsMesh, oilM, pedB, pedG, pivot, pol, polL, polPark, rainP, ren, scene, steam, swheel, tanker, truck, v1, v2, valve, wheels, world } from './scene.js';
 import { BACA } from './detail.js';
 import { makeRig, poseRig } from './rig.js';
 import { drawBar, limbV, playerMesh, pm, qY } from './bar.js';
@@ -34,7 +34,27 @@ function ekrandaGizli(m, V) {
 // Yayın düzeni (body.yayin): oyun sürerken HUD sadeleşir. Seyirciye yönelik yazılar (uyarı, ipucu, şezlong sırası)
 // oyunda çizilmez; yayıncı bunları TikFinity gibi yayın araçlarıyla ekler.
 function ttCiz(V) {
-  document.body.classList.toggle('yayin', !!V.T.tt && V.T.s === 'run');
+  const yayin = !!V.T.tt && V.T.s === 'run';
+  document.body.classList.toggle('yayin', yayin);
+  if (!yayin) return;
+  $('kalpDoldur').classList.toggle('az', V.T.f < 50); // benzin azaldıkça kalp hızlı atar
+  hediyeListesi();
+}
+// Sağda hediye / etkileşim listesi: "🌹 Gül  Benzin" gibi satırlar, 4'ü görünür, her HL_ADIM sn'de bir satır yukarı kayar.
+// Satırlar dil.js'te (hd_liste); dil değişince yeniden kurulur.
+const HL_GORUNEN = 4, HL_ADIM = 2.6, HL_SATIR = 30; // görünen satır, kayma aralığı (sn), satır yüksekliği (px, index.html ile aynı)
+const HL = { dil: '', son: 0 };
+function hediyeListesi() {
+  const kutu = $('hediyeler'), ic = kutu.firstElementChild;
+  if (HL.dil !== DIL) {
+    HL.dil = DIL; HL.son = performance.now();
+    ic.innerHTML = L('hd_liste').map(([ikon, ad, ne]) => `<div class="sat"><i>${ikon}</i><span>${ad}</span><b>${ne}</b></div>`).join('');
+    kutu.style.height = HL_GORUNEN * HL_SATIR + 'px';
+  }
+  if (performance.now() - HL.son < HL_ADIM * 1000) return;
+  HL.son = performance.now();
+  ic.style.transition = ''; ic.style.transform = `translateY(-${HL_SATIR}px)`; // bir satır yukarı kayar
+  setTimeout(() => { ic.style.transition = 'none'; ic.appendChild(ic.firstElementChild); ic.style.transform = ''; }, 520); // üstteki satır sona geçer
 }
 // polis aracı darbe alınca: yaylar çöker, burnu dalar, sarsılır, kıvılcım saçar; hasarlıysa kaputtan duman tüter
 const kivilcim = Array.from({ length: 14 }, () => { const m = add(scene, SG, new THREE.MeshBasicMaterial({ color: 0xffd23f }), 0, 0, 0, 0.05); m.visible = false; return m; });
@@ -113,6 +133,7 @@ function asamaPanel(t, V) {
   for (const b of el.querySelectorAll('button[data-kr]')) b.onclick = () => { ui.karakter = +b.dataset.kr; try { localStorage.setItem('kk-karakter', b.dataset.kr); } catch (e) {} };
   const bb = el.querySelector('.basla'); if (bb) bb.onclick = () => hostStart();
 }
+const TANKER_YOK = true;
 // Yolcunun telsizi: T ile açılır; ekrandaki 3 haneli frekans 1-4 tuşlarıyla girilince tanker çağrılır.
 // Yolcu değilse T eskisi gibi çağrı gönderir (oda sahibi "yalnız yolcu çağırabilir" der).
 const TZ = { acik: false, kod: '', girilen: '', kapanT: 0 };
@@ -177,6 +198,7 @@ function izgaraCiz(t, dt) {
 function telsizPanel(t, me, dt) {
   const el = $('telsiz'), yolcu = me && me.s === 2 && t.s === 'run' && !t.cd;
   if (!el.dataset.kur) { el.dataset.kur = 1; for (const b of el.querySelectorAll('b[data-n]')) b.addEventListener('pointerdown', (e) => { e.preventDefault(); ui.telsizTus = +b.dataset.n; }); }
+  if (ui.telsizAc && TANKER_YOK) ui.telsizAc = false; // tanker kalktı (2026-12-16): telsiz açılmaz
   if (ui.telsizAc) {
     ui.telsizAc = false;
     if (!yolcu) cnt.c++;
@@ -228,7 +250,7 @@ function sonEkran(t, V) {
   }).join('') + '</table>';
   return h + `<div style="font-size:18px">${net.isHost ? (win ? L('sonraki') : L('enterYeniden')) : ''}</div>`;
 }
-const SARS = ['duvar', 'agac', 'kaya', 'bariyer', 'kapaliSerit', 'engel', 'tumsekPat', 'lastikPat', 'polisVurdu', 'polisAtladi']; // ekranı sarsan olaylar
+const SARS = ['duvar', 'agac', 'kaya', 'bariyer', 'kapaliSerit', 'engel', 'ttEngelCarpti', 'tumsekPat', 'lastikPat', 'polisVurdu', 'polisAtladi']; // ekranı sarsan olaylar
 const fx = { m: '', shake: 0, acc: 0, i: 0, eg: 0, j: 0 }, dust = Array.from({ length: 28 }, () => { const m = add(scene, SG, new THREE.MeshBasicMaterial({ color: 0xb9b2a6, transparent: true, opacity: 0.5, depthWrite: false }), 0, 0, 0, 0.2); m.visible = false; return m; }); // darbe sarsıntısı, teker tozu
 // Pürüzsüz hareket: karakterler iki durum arasında doğrusal ara değerle çizilir (yoksa titrer).
 // Oda sahibinde: son iki benzetim adımı arası (ekran 60 Hz'den hızlıysa kareler eşit ilerlesin).
@@ -290,6 +312,11 @@ export function draw(V, dt) {
     if (p !== g.v) { g.v = p; const x = g.c.getContext('2d'); x.clearRect(0, 0, 128, 64); x.font = '900 44px system-ui,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 8; x.strokeStyle = '#000'; x.strokeText(L('yuzde', p), 64, 34); x.fillStyle = p < 35 ? '#ff5a5f' : p < 70 ? '#ffd23f' : '#7bd389'; x.fillText(L('yuzde', p), 64, 34); g.tx.needsUpdate = true; } });
   swheel.rotation.z = -t.st * 2.2; pedG.position.z = 3.1 + t.g * 0.06; pedB.position.z = 3.1 + t.b * 0.06; needle.rotation.z = (t.f / 100 - 0.5) * -2.4;
   obsMesh.forEach((m, i) => (m.visible = !t.hr && !t.oh.includes(i))); // dağ yolunda düz yolun engelleri yok
+  engelMesh.forEach((g, i) => { // seyircinin koyduğu engel: üstünde koyanın adı; çarpılınca yana savrulmuş durur
+    const e = (t.en || [])[i]; g.visible = !!e && t.s === 'run'; if (!g.visible) return;
+    const [x, z, ad, vurdu] = e; g.position.set(x + (vurdu ? 3.2 : 0), 0, z); g.rotation.y = Math.atan2(cx(z + 1) - cx(z), 1) + (vurdu ? 0.7 : 0);
+    if (g.userData.ad !== ad) { if (g.userData.tag) { g.remove(g.userData.tag); g.userData.tag.material.map.dispose(); g.userData.tag.material.dispose(); } g.userData.ad = ad; const tag = isimEtiketi('🚧 ' + ad, '#ff5c8a'); tag.scale.set(4.4, 1.1, 1); tag.position.set(0, 3.2, 0); g.add(tag); g.userData.tag = tag; }
+  });
   const [ks, kx, kz, kv] = V.k; tanker.visible = ks > 0; tanker.position.set(kx, 0, kz); valve.rotation.z += kv ? dt * 4 : 0;
   nozzle.visible = ks > 0; nozzle.position.set(V.n[0], V.n[1], V.n[2]);
   if (hose) { scene.remove(hose); hose.geometry.dispose(); hose = null; }
@@ -333,7 +360,7 @@ export function draw(V, dt) {
     if (!DUS.z) { DUS.z = cT.Z; DUS.p.set(cx(cT.Z) - 15, yH(cT.Z) - 3, cT.Z - 12); } // vadinin üstünde, boşlukta: yamaç ve düşen kamyon birlikte görünür
     pivot.updateMatrixWorld(true); v1.copy(DUS.p); world.localToWorld(v1); v2.set(0, 0.5, -1.5);
   }
-  else if (ch && !(kS && t.s === 'run')) { v1.set(0, 14, -26.5); v2.set(0, 1, -7); orbit(); } // kovalamaca kamerası yalnız kasadakilere; koltuktakiler aynadan izler // kovalamaca: kamera uzaklaşır, kamyon ve polis birlikte görünür
+  else if (ch && !(kS && t.s === 'run')) { v1.set(0, 7.6, -15.2); v2.set(0, 1.2, -6.2); orbit(); } // (2026-12-16: telefonda çok uzaklaşıyordu; artık kasanın arkası ve polis yakından) // kovalamaca kamerası yalnız kasadakilere; koltuktakiler aynadan izler // kovalamaca: kamera uzaklaşır, kamyon ve polis birlikte görünür
   else if (kS === 1 && t.s === 'run') { cabPt(v1, 0.7, 2.95, 2.0); const c = Math.cos(ui.sEgim - 0.02) * 30; cabPt(v2, 0.7 + Math.sin(ui.sBakis) * c, 2.95 + Math.sin(ui.sEgim - 0.02) * 30, 2.0 + Math.cos(ui.sBakis) * c); } // şoför: kendi koltuğundan; fareyle başını çevirir
   else if (kS === 2 && t.s === 'run') { cabPt(v1, -0.7, 2.95, 2.0); const c = Math.cos(ui.sEgim - 0.025) * 30; cabPt(v2, -0.7 + Math.sin(ui.sBakis) * c, 3.0 + Math.sin(ui.sEgim - 0.025) * 30, 2.0 + Math.cos(ui.sBakis) * c); } // yolcu: kendi koltuğundan yolu net görür // şoför: boyu kısa, göz tablonun hizasında — gökyüzü ve ağaç tepeleri görünür, yol görünmez
   else if (fp) { // birinci / üçüncü şahıs: göz noktası kalçadan alınıp yumuşatılır (jöle gövdenin sallanması kameraya geçmesin)
@@ -406,8 +433,6 @@ export function draw(V, dt) {
   asamaPanel(t, V); telsizPanel(t, me, dt); yagKolu.rotation.x = -Math.sin(Math.min(1, (t.kl || 0) / KOL_T) * Math.PI) * 0.95; { const y = V.p.find((q) => q.s === 2), P = y && RP[y.id]; pompaKol.position.y = POMPA[1] + (t.pm && P ? Math.max(-0.1, Math.min(0.1, P[10] - POMPA[1] - POMPA_SAP)) : 0); } /* sap yolcunun eliyle iner kalkar */ { const vg = Math.min(3, (t.v / 5) | 0); vites.rotation.x += ((vg % 2 ? 0.28 : -0.28) - vites.rotation.x) * 0.2; vites.rotation.z += ((vg < 2 ? 0.16 : -0.16) - vites.rotation.z) * 0.2; } telsizM.rotation.z = TZ.acik ? Math.sin(performance.now() / 120) * 0.05 : 0; egitimYazi(t); puanBalon(t, me); konfeti(t);
   if ((hudT -= dt) > 0) return; hudT = 0.1;
   const dk = $('dok'), pr = t.s === 'lobby' ? 'L' : String(seat); if (dk.dataset.r !== pr) { dk.dataset.r = pr; joy.x = joy.y = 0; for (const k in tb) tb[k] = 0; }
-  { const nb = t.hr ? (DTBOLGE.find((b) => b.z1 > t.Z - 1) || {}).z0 : BUMP.find((z) => z > t.Z - 1), d = nb === undefined ? 1e9 : nb - t.Z, el = $('tumsek'), on = t.s === 'run' && seat !== 1 && d < 110 && !ch;
-    el.style.display = on ? 'block' : 'none'; if (on) { const hz = t.v > BUMP_V; el.className = hz ? 'hizli' : ''; el.textContent = L(t.hr ? 'taslar' : 'tumsek', Math.max(0, Math.round(d)), hz, Math.round(BUMP_V * 3.6)); } }
   { const el = $('isaret'), sg = t.s === 'run' ? t.sg : 0; el.style.display = sg ? 'block' : 'none'; el.className = seat === 1 ? 'sofor' : ''; el.textContent = L('isaret')[sg || 0]; }
   const rol = t.s === 'lobby' ? L('rolBar') : seat === 1 ? L('rolSofor') : seat === 2 ? L('rolYolcu') : L('rolKasa');
   let af = '';
@@ -415,7 +440,7 @@ export function draw(V, dt) {
   if (t.s === 'run' && t.cd) af += `<div class="buyuk">${t.cd}</div><div>${L('geriSayim')}</div>`;
   if (t.s === 'over' || t.s === 'win') af += sonEkran(t, V);
   if (t.dr && t.s === 'run') af += `<div class="buyuk" style="color:${t.dr <= 7 ? '#ff5a5f' : '#ffe14d'}">${L('durdu', t.dr)}</div>`;
-  if (t.m && !ekrandaGizli(t.m, V)) af += `<div>${mesaj(t.m)}</div>`;
+  if (t.m && !ekrandaGizli(t.m, V) && !V.T.tt) af += `<div class="msj">${mesaj(t.m)}</div>`; // yayında ortada yazı yok
   let gv = ''; // görev listesi: sağda, kısa satırlar
   if (t.s === 'run' && !t.cd) { const hy = V.p.some((p) => p.bt);
     if (ch) gv += `<div class="k">${L('g_polis', qhp)}</div>`;
@@ -431,6 +456,6 @@ export function draw(V, dt) {
     t.fl.forEach((f, i) => { if (f) gv += `<div>${L('g_lastik', i)}</div>`; });
     t.dm.forEach((d, i) => { if (d) gv += `<div>${L('g_hasar', i, d)}</div>`; }); }
   const hp = Math.max(0, 100 - t.dm.reduce((a, b) => a + b, 0)), sl = me && me.st && t.s === 'run' && !t.cd ? me.st : 0, h = DIL + (me ? me.pu : 0) + rol + af + gv + hp + sl + t.ht + V.cr.join() + Math.round(t.f) + Math.round(t.Z / 10) + Math.round((t.tp || 0) / 10) + Math.round(t.v) + (me ? me.cn : 0) + t.gr + t.tk + (t.ez || []).join() + t.dr;
-  if (h !== lastHud) { lastHud = h; $('rol').innerHTML = (TOUCH ? rol.split('<br>').slice(0, 2).join('<br>') : rol) + (sl ? `<br><span style="color:${sl <= 15 ? '#ff5a5f' : '#ffe14d'}">${L('koltukSure', ((sl / 60) | 0) + ':' + String(sl % 60).padStart(2, '0'))}</span>` : '') + (TOUCH ? '' : '<br>' + L('muzikTus')); $('afis').innerHTML = af; $('gorev').innerHTML = gv; $('afis').className = t.s === 'lobby' ? 'alt' : t.s !== 'run' || t.cd ? 'orta' : ''; $('yakit').firstChild.style.width = t.f + '%'; $('yakit').firstChild.style.background = t.f < 25 ? '#ff5a5f' : t.f < 50 ? '#ffd23f' : '#7bd389'; $('yakit').lastChild.textContent = L('yakitYazi', Math.round(t.f)); $('yakit').classList.toggle('az', t.f < 25 && t.s === 'run'); $('can').lastChild.textContent = L('canYazi', Math.round(hp)); { const cn = me && !me.bt ? me.cn ?? 100 : 100, el = $('saglik'); el.style.display = me && t.s === 'run' ? '' : 'none'; el.firstChild.style.width = cn + '%'; el.firstChild.style.background = cn < 30 ? '#ff5a5f' : cn < 60 ? '#ffb13d' : '#e0457b'; el.lastChild.textContent = L('canYazi2', cn); } /* oyuncunun kendi canı */ $('can').firstChild.style.width = hp + '%'; $('can').firstChild.style.background = hp < 35 ? '#ff5a5f' : '#3fa7ff'; $('bilgi').innerHTML = `🔧${L('yuzde', hp)} 🌡${L('yuzde', t.ht)} 📦${V.cr.filter((c) => c).length}/4${t.tk >= 0 ? ` · 🍗${L('yuzde', t.tk)} 🍌${(t.ez || [])[0]} 🍊${(t.ez || [])[1]} 🥩${(t.ez || [])[2]}` : ''}<br>${t.sn ? L('gidilen', t.tp) : Math.max(0, Math.round((t.hd || LEN) - t.Z)) + ' m'} · ⭐${me ? me.pu || 0 : 0} · ${t.gr ? L('geriVites') + ' ' : ''}${Math.round(Math.abs(t.v) * 3.6)} ${L('kmh')}`; $('oda').textContent = L('oda') + ' ' + net.odaKodu; }
+  if (h !== lastHud) { lastHud = h; $('rol').innerHTML = (TOUCH ? rol.split('<br>').slice(0, 2).join('<br>') : rol) + (sl ? `<br><span style="color:${sl <= 15 ? '#ff5a5f' : '#ffe14d'}">${L('koltukSure', ((sl / 60) | 0) + ':' + String(sl % 60).padStart(2, '0'))}</span>` : '') + (TOUCH ? '' : '<br>' + L('muzikTus')); $('afis').innerHTML = af; $('gorev').innerHTML = gv; $('afis').className = t.s === 'lobby' ? 'alt' : t.s !== 'run' || t.cd ? 'orta' : ''; $('yakit').firstChild.style.width = t.f + '%'; $('yakit').firstChild.style.background = t.f < 25 ? '#ff5a5f' : t.f < 50 ? '#ffd23f' : '#7bd389'; $('yakit').lastChild.textContent = L('yakitYazi', Math.round(t.f)); $('yakit').classList.toggle('az', t.f < 25 && t.s === 'run'); $('can').lastChild.textContent = L('canYazi', Math.round(hp)); $('can').firstChild.style.width = hp + '%'; $('can').firstChild.style.background = hp < 35 ? '#ff5a5f' : '#3fa7ff'; $('oda').textContent = L('oda') + ' ' + net.odaKodu; }
 }
 export const fit = () => { ren.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.fov = innerWidth < innerHeight ? 80 : 62; cam.updateProjectionMatrix(); }; addEventListener('resize', fit); fit();

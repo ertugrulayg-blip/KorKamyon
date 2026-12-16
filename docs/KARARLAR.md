@@ -165,6 +165,18 @@ Kumanda (`kumanda.html`) yalnız yayıncı içindir: izleyiciye yönelik tanıt�
 Neden: sahibi "o yayıncının gizli kapısı" dedi; seyirci olayları kumandadan da tetiklenebildiği için izleyicinin bilmesi istenmiyor.
 İleride: oyun satılınca yayıncılara masaüstü sürümüyle (.exe) çalışan ayrı bir yönetim penceresi verilecek; şimdiki herkese açık sayfadaki kumanda onun yerine geçici çözüm.
 
+## 2026-12-16 — Yayın sadeleşti: can, yemek, tanker ve barikatlar yok
+Sahibinin telefon yayını için istekleri:
+- **Can yok:** oyuncular bayılmaz, darbe ve ateş can götürmez (`yarala` boş). Ekranda can çubuğu ve altındaki bilgi satırı kalktı; sağ üstte yalnız Benzin ve Kamyon çubukları var.
+- **Yemek yok:** erzak olayı hiçbir aşamada açılmaz; depo ve ızgara görünmez. (Kod `T.ol.erzak` arkasında kapalı duruyor.)
+- **Tanker yok:** telsiz açılmaz, tanker gelmez. Benzin eskisinin yarı hızında biter (`YAKIT_CARPAN`). Benzin; yayında beğeni, gül, takip ve kalp gücüyle, yayın dışında yol kenarındaki tesisin cebinde durunca dolar.
+- **Barikat yok:** arızalı arabalar ve kapalı şerit duvarları kalktı (`OBS`, `GATE` boş). Yerine seyirci yorumla ("engel") kamyonun 60 m önüne, gittiği şeride engel koyar; üstünde adı yazar. Kendi giden kamyon kaçmaz, çarpınca sert yavaşlar. Yorum belalarıyla aynı 30 sn beklemeyi paylaşır.
+- **Seyirci 30 sn'den fazla kalmaz:** görev süresi 20 + elmas × 3, en çok 30 sn; işi kalmayan yardımcı 6 sn bekleyip iner. Yorumda "yardım" yazan da 15 sn yardımcı olur (boş yer varsa, kişi başına 30 sn'de bir).
+- **Ekranda büyük yazı yok:** yayında oyun mesajları ortaya yazılmaz, tümsek uyarısı tamamen kalktı, geri sayım küçüldü.
+- **Hediyeler artık ekranda anlatılıyor** (önceki "hediyeler ekranda anlatılmaz" kararının yerine): benzinin üstünde atan kalp ("DOLDUR" = beğeni benzin doldurur); altta "🌹 Gül → Benzin" gibi tek kelimelik satırlar, 4'ü görünür, kendiliğinden kayar (`hd_liste`, dil.js).
+- **Polis kamerası:** kovalamacada kamera eskisi kadar uzaklaşmaz; geriye kayar, kasa ve arkadaki polis yakından görünür.
+Neden: oyun telefonda dikey izleniyor; çok yazı ve uzak kamera seyircinin ne olduğunu anlamasını zorlaştırıyordu.
+
 ## Açık kararlar
 - **İsim:** "Road Hogs" kalıcı mı; marka/Steam araması sahibinde.
 - **Fiyat ve çıkış biçimi:** erken erişim mi, tam sürüm mü.
