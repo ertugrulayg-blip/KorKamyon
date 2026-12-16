@@ -94,14 +94,12 @@ export const BOY = 0.7; // karakter boyu çarpanı (fizik bedeni ve model birlik
 export const DIREKSIYON = [0.7, 1.88, 2.42], DIR_R = 0.3, DIR_EGIM = -0.5; // direksiyon merkezi (kabin), jant yarıçapı, sürücüye eğimi // 1 şoför (solda), 2 yolcu — koltuklar aynı
 export const INLET = [1.25, 2.0, 0.4];
 export const WHEEL = [[1.78, 0.55, 2.2, 'sol ön'], [-1.78, 0.55, 2.2, 'sağ ön'], [1.78, 0.55, -5.2, 'sol arka'], [-1.78, 0.55, -5.2, 'sağ arka']];
-export const OBS = []; for (let z = 260; z < Z0 + PER - 20; z += 70 + srnd() * 60) OBS.push({ z, x: cx(z) + (srnd() * 9 - 4.5), hit: false });
-export const GATE = [640, 1180, 1700, 2150].map((z, i) => ({ z, open: [1, -1, -1, 1][i] })); // yol ayrımı: open = +1 sol şerit açık, -1 sağ şerit açık; kapalı şeritte duvar var
-for (const g of GATE) { for (let i = OBS.length - 1; i >= 0; i--) if (Math.abs(OBS[i].z - g.z) < 75) OBS.splice(i, 1); OBS.push({ z: g.z, x: cx(g.z) - g.open * 3.7, w: 3.7, gate: g, hit: false }); } OBS.sort((a, b) => a.z - b.z);
-// döngü kopyaları: es = aslının sırası (başa sarılınca çarpılmış hali aslına geçer)
-for (const g of GATE.slice()) if (kopyaZ(g.z)) GATE.push({ z: g.z + PER, open: g.open });
-OBS.slice().forEach((o, i) => { if (kopyaZ(o.z)) OBS.push({ ...o, z: o.z + PER, hit: false, es: i, gate: o.gate && GATE.find((g) => g.z === o.z + PER) }); });
+// Yoldaki barikatlar (arızalı arabalar ve kapalı şerit duvarları) kaldırıldı (sahibinin isteği, 2026-12-16):
+// yolu artık seyirciler kapatır (yorumla "engel", sim.js T.engel). Diziler boş kalır; çizim ve çarpışma kodu dokunulmadan çalışır.
+export const OBS = [];
+export const GATE = [];
 export const RAIN = [[720, 1040], [1540, 1860]]; // yağmur bölgeleri
-export const BUMP = []; for (let z = 190; z < Z0 + PER - 30; z += 150 + ((z * 7) % 90)) { while (OBS.some((o) => Math.abs(o.z - z) < 28)) z += 14; BUMP.push(z); }
+export const BUMP = []; for (let z = 190; z < Z0 + PER - 30; z += 150 + ((z * 7) % 90)) BUMP.push(z);
 for (const z of BUMP.slice()) if (kopyaZ(z)) BUMP.push(z + PER);
 export const LIMIT = 50 / 3.6, POLZ = [380, 980, 1450, 1900, 380 + 2000], SEAT_T = 30; // hız sınırı (m/s), radar noktaları, koltukta kalma süresi (sn)
 // Aşamalar: 0 eğitim (adım adım öğretir), sonra giderek uzayan ve zorlaşan yollar. olay: o aşamada rastgele gelen sorunlar (isi: hararet hızı).
@@ -109,12 +107,12 @@ export const ASAMA = [
   { m: 700, egitim: true, olay: {} },
   { m: 100, olay: { lastik: 1 } },
   { m: 500, olay: { lastik: 1, isi: 0.7, yangin: 1, polis: 1 } },
-  { m: 1000, olay: { lastik: 1, isi: 0.8, yangin: 1, polis: 1, haydut: 1, erzak: 1 } },
-  { m: 1500, olay: { lastik: 1, isi: 0.85, yangin: 1, polis: 1, haydut: 1, erzak: 1 } },
-  { m: 2000, olay: { lastik: 1, isi: 1, yangin: 1, polis: 1, haydut: 1, kenar: 1, erzak: 1 } },
-  { m: 2500, olay: { lastik: 1, isi: 1, yangin: 1, polis: 1, haydut: 1, kenar: 1, erzak: 1 } },
-  { m: DAG.len, dag: true, olay: { lastik: 1, isi: 1, erzak: 1 } }, // dağ yolu (deneme, hep açık)
-  { m: 1e9, sonsuz: true, olay: { lastik: 1, isi: 1, yangin: 1, polis: 1, haydut: 1, erzak: 1 } }, // sonsuz yol: gidebildiğin kadar (hep açık)
+  { m: 1000, olay: { lastik: 1, isi: 0.8, yangin: 1, polis: 1, haydut: 1 } },
+  { m: 1500, olay: { lastik: 1, isi: 0.85, yangin: 1, polis: 1, haydut: 1 } },
+  { m: 2000, olay: { lastik: 1, isi: 1, yangin: 1, polis: 1, haydut: 1, kenar: 1 } },
+  { m: 2500, olay: { lastik: 1, isi: 1, yangin: 1, polis: 1, haydut: 1, kenar: 1 } },
+  { m: DAG.len, dag: true, olay: { lastik: 1, isi: 1 } }, // dağ yolu (deneme, hep açık)
+  { m: 1e9, sonsuz: true, olay: { lastik: 1, isi: 1, yangin: 1, polis: 1, haydut: 1 } }, // sonsuz yol: gidebildiğin kadar (hep açık)
 ];
 export const NORMAL = ASAMA.filter((a) => !a.dag && !a.sonsuz).length; // sırayla açılan aşamalar (eğitim dahil)
 export const SONSUZ = ASAMA.length - 1;

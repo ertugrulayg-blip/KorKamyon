@@ -58,11 +58,11 @@ export const glass = add(cabIn, new THREE.PlaneGeometry(10, 4), new THREE.MeshBa
   g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 26; i++) { const x = srnd() * 256, y = srnd() * 256, r = 18 + srnd() * 46, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(0,0,0,0.3)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })() }), 0, 3.0, 3.38); glass.scale.set(0.29, 0.155, 1); glass.visible = false; glass.renderOrder = 4;
 // erzak deposu (eski yağ varilinin yerinde): ahşap sandık, içinde meyveler; kapağında etiket
-{ const g = new THREE.Group(); g.position.set(DEPO[0], 1.3, DEPO[2] - 0.05); truck.add(g);
+{ const g = new THREE.Group(); g.position.set(DEPO[0], 1.3, DEPO[2] - 0.05); truck.add(g); g.visible = false; // erzak kalktı (2026-12-16): depo görünmez
   add(g, BG, M(0x9a6b42), 0, 0.3, 0, 0.75, 0.6, 0.6); add(g, BG, M(0x7a5232), 0, 0.3, 0.305, 0.75, 0.08, 0.01); add(g, BG, M(0x7a5232), 0, 0.1, 0.305, 0.75, 0.08, 0.01);
   for (const [x, z, c] of [[-0.2, 0.1, 0xffd23f], [0.02, 0.12, 0xffd23f], [0.22, 0.05, 0xff8a1f], [-0.1, -0.12, 0xff8a1f], [0.15, -0.14, 0xc0392b]]) add(g, SG, M(c), x, 0.63, z, 0.1); }
 // barbekü: ayaklı mangal, ızgara; et kızarırken köz parlar ve duman çıkar (hud.js)
-export const barbeku = new THREE.Group(); barbeku.position.set(BARBEKU[0], 1.3, BARBEKU[2]); truck.add(barbeku);
+export const barbeku = new THREE.Group(); barbeku.position.set(BARBEKU[0], 1.3, BARBEKU[2]); truck.add(barbeku); barbeku.visible = false; // erzak kalktı: ızgara görünmez
 for (const [x, z] of [[-0.2, -0.15], [0.2, -0.15], [-0.2, 0.15], [0.2, 0.15]]) add(barbeku, CG, M(0x333333), x, 0.25, z, 0.02, 0.5, 0.02);
 add(barbeku, BG, M(0x23262d), 0, 0.55, 0, 0.6, 0.18, 0.44); export const koz = add(barbeku, BG, new THREE.MeshBasicMaterial({ color: 0x4a1a0a }), 0, 0.645, 0, 0.52, 0.02, 0.36);
 for (let i = -2; i <= 2; i++) add(barbeku, BG, M(0x9aa1ab), i * 0.1, 0.67, 0, 0.015, 0.012, 0.4);
@@ -171,6 +171,14 @@ export const obsMesh = OBS.map((o) => { const g = new THREE.Group(); g.position.
   { const kutu = new THREE.Group(), i = o.es ?? OBS.indexOf(o), sd = i % 2 ? 1 : -1; /* döngü kopyası aslıyla aynı araba */ g.add(kutu); // arızalı araba: yola yan durmuş, önünde koniler (model gelmezse kırmızı-beyaz bariyer kalır)
     spawn(KENNEY + 'car/' + ['sedan', 'taxi', 'van', 'suv', 'hatchback-sports'][i % 5] + '.glb', g, 0, 0, 0, 1.5, sd * (Math.PI / 2 + 0.25)).then((c) => { if (!c) return; kutu.visible = false; for (const x of [-2.4, 0, 2.4]) spawn(KENNEY + 'car/cone.glb', g, x, 0, -2.6, 1.15); });
     add(kutu, BG, M(0xff5a5f), 0, 0.6, 0, 3, 1.2, 0.5); add(kutu, BG, M(0xffffff), 0, 0.6, 0.02, 1, 1.2, 0.5); world.add(g); return g; } add(g, BG, M(0xff5a5f), 0, 0.6, 0, 3, 1.2, 0.5); add(g, BG, M(0xffffff), 0, 0.6, 0.02, 1, 1.2, 0.5); world.add(g); return g; });
+// Seyircinin yola koyduğu engeller (sim.js T.engel, en çok 3): yan durmuş araba, önünde koniler. hud.js konumlar, ad etiketini ekler.
+export const engelMesh = [0, 1, 2].map((i) => {
+  const g = new THREE.Group(); g.visible = false; world.add(g);
+  const yedek = new THREE.Group(); g.add(yedek); // model gelmezse kırmızı-beyaz bariyer
+  add(yedek, BG, M(0xff5a5f), 0, 0.6, 0, 5, 1.2, 0.5); add(yedek, BG, M(0xffffff), 0, 0.6, 0.02, 1.4, 1.2, 0.5);
+  spawn(KENNEY + 'car/' + ['van', 'sedan', 'taxi'][i] + '.glb', g, 0, 0, 0, 1.5, Math.PI / 2 + 0.2).then((c) => { if (!c) return; yedek.visible = false; for (const x of [-2.6, -0.9, 0.9, 2.6]) spawn(KENNEY + 'car/cone.glb', g, x, 0, -2.6, 1.15); });
+  return g;
+});
 // hedef çizgisi: aşamanın uzunluğuna göre hud.js taşır
 export const bitis = new THREE.Group(); world.add(bitis);
 add(bitis, BG, M(0x222222), 10, 4, 0, 0.5, 8, 0.5); add(bitis, BG, M(0x222222), -10, 4, 0, 0.5, 8, 0.5); add(bitis, BG, M(0xffe14d), 0, 7.5, 0, 20.5, 1.4, 0.4);
