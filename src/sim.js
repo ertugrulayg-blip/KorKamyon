@@ -53,6 +53,7 @@ export const run0 = () => T.state === 'run';
 // Oyun mesajı: kod (ve isteğe bağlı parametre) olarak gönderilir; her oyuncu kendi dilinde görür (dil.js).
 // ---------- aşama ve puan ----------
 // oyun: oda sahibinin seçtiği aşama ve açılmış en yüksek aşama (tarayıcıda saklanır)
+const LASTIK_MIN = 35, LASTIK_MAX = 70, LASTIK_UST = 2; // kendi giden kamyonda patlak aralığı (sn) ve aynı anda en çok patlak
 export const REKOR_BASLANGIC = 2000; // ilk rekor (m): geçilene dek ekranda bu yazar (2026-12-16)
 export const oyun = { lv: 1, acik: (() => { try { return Math.max(1, Math.min(NORMAL - 1, +localStorage.getItem('kk-acik') || 1)); } catch (e) { return 1; } })(),
   rekor: (() => { try { return Math.max(REKOR_BASLANGIC, +localStorage.getItem('kk-rekor') || 0); } catch (e) { return REKOR_BASLANGIC; } })(), // sonsuz yolda en uzun mesafe (m); en az REKOR_BASLANGIC
@@ -550,7 +551,17 @@ export function stepTruck(dt) {
     for (const p of players.values()) if (!p.seat) { if (T.v > BUMP_V) yarala(p, 6); for (let i = 1; i < 21; i += 3) p.Q[i] -= T.v > BUMP_V ? 0.14 : 0.05; } // hızlı tümsek: kasadakiler sarsılıp hırpalanır
     if (auto) {} else if (T.v > BUMP_V) { jolt((Math.random() < 0.5 ? -1 : 1) * 1.7, 0); const c = [0, 1, 2, 3].filter((w) => !T.flat[w]); if (c.length) { const w = c.includes(0) || c.includes(1) ? c.filter((w) => w < 2)[(Math.random() * c.filter((w) => w < 2).length) | 0] : c[0]; T.flat[w] = 1; say('tumsekPat', w); carpti(20); } }
   }
-  // lastik kendiliğinden patlamaz: yalnız bariyere çarpınca ya da tümsekten hızlı geçince (aşağıda ve tümsek kodunda)
+  // Kamyon kendi giderken (yayında hep öyle) taş/tümsek patlatmaz; onun yerine arada bir yolda çivi/cam lastiği patlatır.
+  // Aynı anda en çok LASTIK_UST patlak olur; seyirci yardımcıları ya da beğeniler onarır.
+  if (run && auto && T.ol.lastik && !T.geri) {
+    T.nextFlat -= dt;
+    if (T.nextFlat <= 0) {
+      T.nextFlat = rnd(LASTIK_MIN, LASTIK_MAX);
+      const saglam = [0, 1, 2, 3].filter((w) => !T.flat[w]);
+      if (4 - saglam.length < LASTIK_UST) { const w = saglam[(Math.random() * saglam.length) | 0]; T.flat[w] = 1; say('tasPat', w); jolt((Math.random() < 0.5 ? -1 : 1) * 1.2, 0); }
+    }
+  }
+  // elle sürüşte lastik yalnız bariyere çarpınca ya da tümsekten hızlı geçince patlar (aşağıda ve tümsek kodunda)
   if (T.egitim >= 0) {}
   else if (T.dmg[0] + T.dmg[1] + T.dmg[2] + T.dmg[3] >= 100) { T.state = 'over'; T.why = 'hurda'; }
   else if (T.Z >= T.hedef && T.egitim < 0) bitir();
@@ -616,7 +627,7 @@ export function startGame(lv = oyun.lv) {
   for (const p of players.values()) Object.assign(p, { puan: 0, ist: {}, sure: { surus: 0, yolcu: 0, temiz: 0, enTemiz: 0 } });
 }
 export function resetGame() {
-  Object.assign(T, { X: 0, Z: 0, th: 0, v: 0, steer: 0, fuel: 100, flat: [0, 0, 0, 0], rep: [0, 0, 0, 0], state: 'lobby', t: 0, cd: 0, dmg: [0, 0, 0, 0], hitCd: 0, phi: 0, oilCd: 0, autoT: 0, heat: 0, stall: false, rain: 0, wipeT: 0, nFire: rnd(40, 55), nBot: rnd(50, 65), isiUyari: false, sogutan: null, yildiz: 0, egitim: -1, egT: 0, ol: {}, ej: [0, 0, 0], ejT: [0, 0, 0], nextFlat: rnd(18, 28), msg: '', msgT: 0, why: '', sig: 0 });
+  Object.assign(T, { X: 0, Z: 0, th: 0, v: 0, steer: 0, fuel: 100, flat: [0, 0, 0, 0], rep: [0, 0, 0, 0], state: 'lobby', t: 0, cd: 0, dmg: [0, 0, 0, 0], hitCd: 0, phi: 0, oilCd: 0, autoT: 0, heat: 0, stall: false, rain: 0, wipeT: 0, nFire: rnd(40, 55), nBot: rnd(50, 65), isiUyari: false, sogutan: null, yildiz: 0, egitim: -1, egT: 0, ol: {}, ej: [0, 0, 0], ejT: [0, 0, 0], nextFlat: rnd(25, 40), msg: '', msgT: 0, why: '', sig: 0 });
   Object.assign(TKS, { st: 0, z: -50, valve: 0, vp: 0 }); NZ.holder = null; NZ.dock = false; AH.holder = null; AH.p = AIR.slice(); DH.holder = null; DH.p = DRL.slice(); Object.assign(PC, { st: 0, z: -45, hp: 100, slip: 0, used: [], geri: 0, darbe: 0 }); OIL.length = 0; if (BOT) { players.delete(BOT.id); BOT = null; } FIRE.on = false; EX.holder = null; EX.p = EXT.slice(); for (const c of CR) Object.assign(c, { x: c.x0, z: c.z0, vx: 0, vz: 0, lift: 0, lost: false }); for (const p of players.values()) { p.seatT = 0; p.seatCd = 0; p.tahta = 0; p.cakT = 0; } for (const k of KENAR) { k.kirik = false; k.b.on = true; } for (const k of DKAYA) k.vurdu = 0; T.dus = null; DOK.on = false; T.engel = []; T.benzinlik = 0; T.durT = 0; T.tok = 100; T.erzak = { muz: 4, portakal: 3, et: 2 }; T.izg = []; for (const p of players.values()) { p.kasa = 0; p.elde = ''; p.sez = 0; p.izgT = 0; p.kalkS = 0; p.can = 100; } for (const o of OBS) o.hit = false;
 }
 export function simStep(dt) { stepAir(dt);
