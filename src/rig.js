@@ -5,8 +5,10 @@ import { clone as cloneSkinned } from '../lib/SkeletonUtils.js';
 import { loadModel, recolor } from './models.js';
 
 export const CHAR_URL = 'assets/chars/govde.glb';
-// Herkes aynı gövde: tombul motorcu (govde.glb, Meshy + Blender iskeleti). Oyuncu rengi kotun boyanmasıyla verilir.
-const GOVDE = 'govde.glb';
+// İki gövde: tombul motorcu (govde.glb, Meshy + Blender iskeleti) ve kadın kamyoncu (kadin.glb, Blender'da koddan:
+// tools/kadin_govde.py). İskeletleri aynı; kadında göğüs kemikleri de var (LeftBreast/RightBreast, yaylı zıplar).
+// Oyuncu rengi kotun boyanmasıyla verilir.
+export const GOVDELER = ['govde', 'kadin'];
 const KEMIK = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'RightUpLeg', 'RightLeg', 'RightFoot'];
 
 // Oyuncu renkleri (kot pantolon bu renge boyanır): kırmızı, mavi, sarı, yeşil.
@@ -57,14 +59,15 @@ function ik(ust, orta, uc, hedef, kutup, a, b) {
 
 // Bir karakter kopyası üretir. Model yüklenmemişse null döner.
 // tur: null (oyuncu, ci rengi), 'haydut', 'barmen' ya da 'seyirci' (TikTok yardımcısı).
-export async function makeRig(ci, parent, tur = null, olcek = 1) {
-  const m = await loadModel('assets/chars/' + GOVDE); if (!m) return null;
+export async function makeRig(ci, parent, tur = null, olcek = 1, govde = 'govde') {
+  const m = await loadModel('assets/chars/' + govde + '.glb'); if (!m) return null;
   const root = new THREE.Group(), model = cloneSkinned(m);
   recolor(model, tur || 'rig' + (ci % 4), boyaFn(tur, ci)); // oyuncu rengi kotta; haydut ve barmen kendi boyasıyla
   model.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = false; } });
   root.add(model); root.matrixAutoUpdate = false; parent.add(root);
   const B = {}; model.traverse((o) => { if (o.isBone) { const ad = o.name.replace(/^mixamorig:?/, ''); if (KEMIK.includes(ad)) B[ad] = o; } });
   if (KEMIK.some((k) => !B[k])) { console.warn('karakter iskeleti eksik'); parent.remove(root); return null; }
+  const gogus = []; model.traverse((o) => { if (o.isBone && /^(mixamorig:?)?(Left|Right)Breast$/.test(o.name)) gogus.push(o); }); // yalnız kadın gövdede
   root.updateMatrixWorld(true);
   const bind = new Map(KEMIK.map((k) => [k, B[k].quaternion.clone()]));
   // ayakların köke göre duruşu: IK sonrası ayak tabanını yere paralel tutmak için
@@ -73,8 +76,9 @@ export async function makeRig(ci, parent, tur = null, olcek = 1) {
   const w = (k) => B[k].getWorldPosition(new THREE.Vector3());
   const boy = (a, b) => w(a).distanceTo(w(b)), hips = w('Hips');
   const el = elOlc(model, B); if (el) for (const e of el) if (e) e.uzun *= olcek;
+  for (const g of gogus) bind.set(g.name, g.quaternion.clone()), (B[g.name] = g);
   return {
-    root, B, bind, ayak, el, s: olcek,
+    root, B, bind, ayak, el, s: olcek, gogus: gogus.length ? { kemik: gogus, y: null, v: 0, a: [0, 0], h: [0, 0], t: 0 } : null,
     hipY: (hips.y - root.getWorldPosition(new THREE.Vector3()).y) * olcek, // modelin ayak tabanından kalça kemiğine yükseklik (ölçek 1)
     kalcaBacak: (hips.y - w('LeftUpLeg').y) * olcek, // kalça kemiği ile uyluk başı arası
     bacakBoy: (hips.y - w('LeftFoot').y) * olcek, // kalça kemiğinden ayak bileğine (ayakta dik dururken)
@@ -134,6 +138,22 @@ const sol = new THREE.Vector3(), ileri = new THREE.Vector3(), yukari = new THREE
 // Karakteri yerleştirir. kalca: kalça kemiğinin dünya konumu; yon: gövdenin dünya yönelimi (+z ileri, +y yukarı);
 // hedef: { lh, rh, lf, rf } dünya konumları (el ve ayak kemikleri); bas: baş çevirme açısı (radyan, gövde eksenine göre).
 // ek (isteğe bağlı): { egil: gövdeyi öne eğme, basEg: başı öne eğme (eksi: geriye), bilek: [sol, sağ] bilek bükme } — radyan
+// Göğüs yayı: kalçanın dikey ivmesi (koşu, zıplama, sarsıntı) göğüs kemiklerini aşağı-yukarı sallar; yay sönümlüdür.
+// İki göğüs biraz farklı sertlikte: aynı anda ama birebir aynı sallanmasınlar.
+const YAY_SERT = [170, 150], YAY_SONUM = 6.5, YAY_ETKI = 0.016, YAY_UST = 0.3; // sertlik, sönüm, ivmenin açıya etkisi (rad / (m/s²)), en çok açı (rad)
+const GY = new THREE.Vector3();
+function gogusYay(r) {
+  const g = r.gogus, simdi = performance.now() / 1000, dt = Math.min(0.05, Math.max(1 / 240, simdi - g.t || 0));
+  g.t = simdi;
+  const y = r.B.Hips.getWorldPosition(GY).y; // dünyada: kamyonun zıplaması ve sarsıntısı da sayılır (kalça noktası kasaya göre)
+  if (g.y === null || Math.abs(y - g.y) > 0.5) { g.y = y; g.v = 0; return; } // ilk kare ya da ışınlanma
+  const v = (y - g.y) / dt, ivme = (v - g.v) / dt; g.y = y; g.v = v;
+  for (let i = 0; i < 2; i++) {
+    const kuvvet = -YAY_SERT[i] * g.a[i] - YAY_SONUM * g.h[i] + Math.max(-60, Math.min(60, ivme)) * YAY_ETKI * YAY_SERT[i]; // gövde yukarı ivmelenince göğüs geride kalır: aşağı
+    g.h[i] += kuvvet * dt; g.a[i] = Math.max(-YAY_UST, Math.min(YAY_UST, g.a[i] + g.h[i] * dt));
+  }
+  for (const k of g.kemik) turn(k, sol, k.name.includes('Left') ? g.a[0] : g.a[1]); // + açı: göğüs aşağı iner (kemik öne bakar, sol eksen etrafında)
+}
 export function poseRig(r, kalca, yon, hedef, bas = 0, ek = null) {
   for (const [k, q] of r.bind) r.B[k].quaternion.copy(q);
   // kök: kalça kemiği kalça noktasına gelecek biçimde
@@ -207,5 +227,6 @@ export function poseRig(r, kalca, yon, hedef, bas = 0, ek = null) {
   // ek.tut: { i: 0 sol / 1 sağ, parmak, avuc, a } ya da bunların listesi — eli dünya yönüne çevirir (kupa kavrama, tezgâh silme)
   if (ek && ek.tut) for (const t of [].concat(ek.tut)) eliCevir(r, t.i, t.parmak, t.avuc, t.a); // tek nesne ya da [sol, sağ]
   if (ek && ek.bilek) { if (ek.bilek[0]) turn(r.B.LeftHand, sol, ek.bilek[0]); if (ek.bilek[1]) turn(r.B.RightHand, sol, ek.bilek[1]); }
+  if (r.gogus) gogusYay(r);
 }
 
