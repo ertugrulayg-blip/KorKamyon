@@ -216,6 +216,10 @@ Neden: oyun telefonda dikey izleniyor; çok yazı ve uzak kamera seyircinin ne o
 - Sahibinin fikri: Güneş Gözlüğü (Sunglasses) atanın yardımcısı şoför koltuğuna geçer, 20 sn kamyon kendi gitmeyi sürdürür ama daha hızlı (8 → 14 m/s). Gerçek oyuncu sürüyorsa sırada bekler.
 - İkisinde de aynı seyirci yine atarsa süre uzar (en çok 30 sn), başkaları sıraya girer (en çok 10). Hediye adları `OZEL` tablosunda; başka hediye istenirse yalnız orası değişir.
 
+### 2026-12-17 — Alta alınan pencerede yayın donmasın
+- Sahibi oyun penceresini alta alınca oyun sürüyor ama yayındaki görüntü donuyordu: Windows küçültülmüş pencereyi hiç çizmez. Masaüstü sürümünde küçültme düğmesi artık pencereyi küçültmez, öteki pencerelerin arkasına yollar.
+- Chromium'un arkadaki/üstü kapalı pencereyi çizmeyi bırakması da kapatıldı; LIVE Studio'nun yakaladığı görüntü akmaya devam eder. Windows'ta deneme sahibinde.
+
 ## Açık kararlar
 - **İsim:** "Road Hogs" kalıcı mı; marka/Steam araması sahibinde.
 - **Fiyat ve çıkış biçimi:** erken erişim mi, tam sürüm mü.
