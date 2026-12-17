@@ -1,5 +1,6 @@
 // Ses: tümü WebAudio ile sentezlenir.
 import { ui } from './state.js';
+import { CAK_VURUS } from './sim.js';
 
 // ---- Ses: hepsi WebAudio ile sentezlenir (ses dosyası yok). Oda sahibinden gelen duruma (V) bakarak her istemcide çalar. ----
 const YAGMUR_SES = 0.012; // yağmur sesi seviyesi (eskisi 0.05, tiz)
@@ -40,6 +41,16 @@ export function musStep(i, t0, road) {
   return bt * (e % 2 ? 0.34 : 0.66);
 }
 export const sm = { fh: 0, ext: 0, dm: 0, drl: 0, s: '', cd: 0, fl: [0, 0, 0, 0], rp: 0, oh: 0, m: '', infl: 0, mode: -1, step: 0, nt: 0 };
+// Tahta çakma: levye her indiğinde tahtaya çivi çakılır (tok vuruş + kısa tıkırtı). Vuruş sayısı oyuncunun
+// çakma ilerlemesinden (p.ck, 0–1) bulunur.
+const cakNo = new Map();
+function cakSes(V, now) {
+  for (const p of V.p) {
+    const n = p.ke >= 0 ? Math.floor((p.ck || 0) * CAK_VURUS) : 0, eski = cakNo.get(p.id) || 0;
+    if (n > eski) { tone(210, now, 0.09, 0.32, 'triangle', SND.master, 120); burst(now, 0.05, 0.35, 'bandpass', 2400); }
+    cakNo.set(p.id, n);
+  }
+}
 export function sfx(V, dt) {
   if (!SND || AC.state !== 'running') return;
   const t = V.T, S = SND, now = AC.currentTime, run = t.s === 'run', roll = run && !t.cd, set = (p, v, tc = 0.08) => p.setTargetAtTime(v, now, tc);
@@ -55,6 +66,7 @@ export function sfx(V, dt) {
   const fill = run && V.k[3] && V.n[3] && t.f < 100; set(S.fg.gain, fill ? 0.3 : 0, 0.1); if (fill) set(S.gur.frequency, 110 + t.f * 2.2, 0.3);
   if (run && t.cd !== sm.cd) { if (t.cd > 0) tone(520, now, 0.16, 0.25, 'square'); else if (sm.cd > 0) { tone(1040, now, 0.5, 0.25, 'square'); horn(now + 0.1, 0.9); } } sm.cd = run ? t.cd : 0;
   t.fl.forEach((f, i) => { if (f && !sm.fl[i]) { burst(now, 0.4, 0.7, 'lowpass', 1100); tone(140, now, 0.35, 0.5, 'sine', S.master, 38); burst(now + 0.05, 1.4, 0.12, 'bandpass', 4200); } }); sm.fl = t.fl.slice(); // patlama + sönme tıslaması
+  cakSes(V, now);
   if (t.oh.length > sm.oh) { burst(now, 0.5, 0.8, 'lowpass', 700); tone(95, now, 0.45, 0.6, 'sine', S.master, 30); burst(now + 0.03, 0.3, 0.2, 'highpass', 3500); } sm.oh = t.oh.length;
   if (t.m !== sm.m) { const m = (sm.m = t.m), k = m ? m.split('|')[0] : ''; // mesaj kodu (dil.js)
     if (['sandikYandi', 'sandikDustu', 'sandikAtti'].includes(k)) { tone(320, now, 0.5, 0.3, 'triangle', S.master, 70); burst(now + 0.35, 0.25, 0.5, 'lowpass', 500); }

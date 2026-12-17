@@ -3,9 +3,9 @@ import * as THREE from 'three';
 import { DIL, L, km, mesaj, mesajKod } from './dil.js';
 import { net, ui } from './state.js';
 import { SEZ, BOY, $, ASAMA, BUMP, BUMP_V, COL, DOK, TESIS, zeminY, DAG, dagSag, dagSol, DKAYA, DTAS, DTBOLGE, GATE, HARITA, HZ, KENAR, LEN, POLZ, WHEEL, cx, egim, haritaSec, yH } from './world.js';
-import { PISME, YANMA, POMPA, POMPA_SAP, BARBEKU, DEPO, KOL_T, RAD, SPOT, TAHTA, TEZGAH } from './sim.js';
+import { CAK_VURUS, KENAR_Y, PISME, YANMA, POMPA, POMPA_SAP, BARBEKU, DEPO, KOL_T, RAD, SPOT, TAHTA, TEZGAH } from './sim.js';
 import { barbeku, izgaraEt, koz, satici, saticiKasa, pompaKol, vites, aynaKam, aynaM, aynaRT, ibreHiz, ibreIsi, kabinIc, kabinSus, SIS, dagG, dagKur, haritaIsik, kirikM, tahtaRenk, telsizM, yagKolu } from './scene.js';
-import { BG, CG, GRAY, M, SG, SKY, UP, add, airA, airHose, airTip, bitis, cabG, cabIn, cam, cam2, crM, dmgDent, dmgMark, dmgTag, drA, drBit, drCable, drill, exM, fireG, flames, fogS, glass, hoseMat, hpTag, koltuk, marks, needle, nozzle, engelMesh, obsMesh, oilM, pedB, pedG, pivot, pol, polL, polPark, rainP, ren, scene, steam, swheel, tanker, truck, v1, v2, valve, wheels, world } from './scene.js';
+import { salMesh, BG, CG, GRAY, M, SG, SKY, UP, add, airA, airHose, airTip, bitis, cabG, cabIn, cam, cam2, crM, dmgDent, dmgMark, dmgTag, drA, drBit, drCable, drill, exM, fireG, flames, fogS, glass, hoseMat, hpTag, koltuk, marks, needle, nozzle, engelMesh, obsMesh, oilM, pedB, pedG, pivot, pol, polL, polPark, rainP, ren, scene, steam, swheel, tanker, truck, v1, v2, valve, wheels, world } from './scene.js';
 import { BACA } from './detail.js';
 import { makeRig, poseRig } from './rig.js';
 import { drawBar, limbV, playerMesh, pm, qY } from './bar.js';
@@ -114,7 +114,43 @@ function zeminUstu(kam, hedef) {
 // Kasaya üstten bakan kamera: konum (x, y, z) ve bakılan nokta (x, y, z), kamyon çerçevesinde. Dikey ekranda görüş açısı FOV_DIK_YAKIN.
 const KAM_N = [0, 7.8, -10.9, 0, 0.8, -3.2], FOV_DIK = 80, FOV_DIK_YAKIN = 66, FOV_YATAY = 62;
 // Gövde seçimi: seyirci yardımcılarının yarısı kadın (adından: aynı seyirci hep aynı gövdeyle gelir); haydut ve oyuncular motorcu.
-const govdeSec = (p) => { if (!p.yd || !p.n) return 'govde'; let h = 7; for (const c of p.n) h = (h * 31 + c.codePointAt(0)) >>> 0; return (h >> 3) % 2 ? 'kadin' : 'govde'; };
+// Elindeki tahta: taşırken kollar arasında yana doğru; çakarken (p.ke: kenar no) kırık kenarın iç yüzüne yaslanır,
+// her levye vuruşunda biraz yerine oturur, sarsılır ve bir çivi başı belirir (CAK_VURUS çivi).
+const CIVI = [[-0.25, -0.4], [0.25, 0.4], [-0.25, 0.4], [0.25, -0.4], [-0.25, 0], [0.25, 0]];
+function tahtaCiz(o, p, P) {
+  if (p.th && !o.tahta) {
+    o.tahta = add(scene, BG, tahtaRenk, 0, 0, 0, 0.26, 0.05, 1.3);
+    const civiM = M(0x2b2b2b);
+    o.civi = CIVI.map(([a, z]) => add(o.tahta, BG, civiM, a, 0, z, 0.035 / 0.26, 0.6, 0.035 / 1.3));
+  }
+  if (!o.tahta) return;
+  o.tahta.visible = !!p.th && !p.d;
+  if (!p.th) return;
+  const k = p.ke >= 0 ? KENAR[p.ke] : null;
+  if (!k) {
+    o.tahta.position.set((P[9] + P[12]) / 2, (P[10] + P[13]) / 2 + 0.05, (P[11] + P[14]) / 2);
+    o.tahta.rotation.set(0, p.y + Math.PI / 2, 0.15);
+    o.civi.forEach((c) => (c.visible = false));
+    return;
+  }
+  const ck = Math.min(1, p.ck || 0), vurus = Math.floor(ck * CAK_VURUS), u = (ck * CAK_VURUS) % 1;
+  const titre = u < 0.12 && vurus > 0 ? (0.12 - u) * 0.15 : 0; // vuruş anında küçük sarsıntı
+  o.tahta.position.set(k.s * (1.3 + 0.07 * ck), KENAR_Y + titre, k.z);
+  o.tahta.rotation.set(0, 0, Math.PI / 2);
+  o.civi.forEach((c, i) => { c.visible = i < vurus; c.position.y = k.s * 0.6; });
+}
+const govdeSec = (p) => { if (p.cs) return p.cs === 'k' ? 'kadin' : 'govde'; /* seyirci yorumla seçti */ if (!p.yd || !p.n) return 'govde'; let h = 7; for (const c of p.n) h = (h * 31 + c.codePointAt(0)) >>> 0; return (h >> 3) % 2 ? 'kadin' : 'govde'; };
+// Kovalamaca kamerası (2026-12-17): polis kamyondan uzaklaştıkça kamera geri çekilir (KOV_UZAK_EN katına kadar),
+// bakılan nokta kasanın arkasıyla polisin arasına kayar: ikisi birlikte kadrajda kalsın. Uzaklık yumuşak değişir.
+const KOV_HEDEF = [0, 1.2, -6.2], KOV_FARK = [0, 6.4, -9.0], KOV_UZAK_TABAN = 1.15, KOV_UZAK_EN = 2.0; // yakın polis: (0, 7.6, -15.2)'nin biraz gerisi
+let kovK = KOV_UZAK_TABAN, kovZ = KOV_HEDEF[2];
+function kovKamera(qz, dt) {
+  const ara = Math.max(0, -7.5 - qz); // kasanın arka ucuyla polis arası (m)
+  const k = KOV_UZAK_TABAN + (KOV_UZAK_EN - KOV_UZAK_TABAN) * Math.min(1, Math.max(0, (ara - 4) / 20));
+  const z = KOV_HEDEF[2] + ((-7.5 + qz) / 2 - KOV_HEDEF[2]) * 0.6 * Math.min(1, ara / 12);
+  const y = Math.min(1, dt * 1.2); kovK += (k - kovK) * y; kovZ += (z - kovZ) * y;
+  v2.set(KOV_HEDEF[0], KOV_HEDEF[1], kovZ); v1.set(0, KOV_HEDEF[1] + KOV_FARK[1] * kovK, kovZ + KOV_FARK[2] * kovK);
+}
 function orbit() { if (!ui.orbY && !ui.orbP) return; v1.sub(v2); const u = Math.hypot(v1.x, v1.z), el = Math.max(0.12, Math.min(1.35, Math.atan2(v1.y, u) + ui.orbP)), R = v1.length(); v1.set(0, Math.sin(el) * R, -Math.cos(el) * R).applyAxisAngle(UP, ui.orbY).add(v2); }
 const DUS = { z: 0, p: new THREE.Vector3() }, EV = new THREE.Vector3(), EY = { tut: 0 }, GOZ = { p: new THREE.Vector3(), hedef: new THREE.Vector3(), ilk: true };
 // Yangın tüpü: tutan kişi yangının yanındayken tüpün ağzından yangına doğru köpük fışkırır
@@ -192,6 +228,12 @@ function yemekYap(k) {
   else { const et = add(g, new THREE.SphereGeometry(0.15, 12, 9), M(YEMEK_RENK[k]), 0, 0.12, 0); et.scale.set(1, 1.25, 0.9); // but: et ve kemik
     add(g, CG, M(k === 'yanik' ? 0x5a5550 : 0xf1ead8), 0, -0.08, 0, 0.045, 0.2, 0.045); add(g, new THREE.SphereGeometry(0.04, 8, 6), M(k === 'yanik' ? 0x5a5550 : 0xf1ead8), 0.025, -0.19, 0); add(g, new THREE.SphereGeometry(0.04, 8, 6), M(k === 'yanik' ? 0x5a5550 : 0xf1ead8), -0.025, -0.19, 0); }
   g.traverse((m) => { if (m.isMesh) m.castShadow = true; }); scene.add(g); return g;
+}
+// Karakteri sahneden tümüyle kaldırır: gövde, iskelet ve elinde taşıdığı her şey (tahta, kasa, yemek).
+// (Karakter yeniden kurulurken de çağrılır; yoksa eski tahta ortada asılı kalıyordu.)
+function karakterSil(id, o) {
+  for (const m of [o.g, o.tahta, o.kasaM, o.yemek, o.rig && o.rig.root]) if (m) scene.remove(m);
+  pm.delete(id); delete RP[id];
 }
 function eldeCiz(o, p, P) {
   const k = !p.d && p.ed ? p.ed : '';
@@ -328,6 +370,8 @@ export function draw(V, dt) {
     if (p !== g.v) { g.v = p; const x = g.c.getContext('2d'); x.clearRect(0, 0, 128, 64); x.font = '900 44px system-ui,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 8; x.strokeStyle = '#000'; x.strokeText(L('yuzde', p), 64, 34); x.fillStyle = p < 35 ? '#ff5a5f' : p < 70 ? '#ffd23f' : '#7bd389'; x.fillText(L('yuzde', p), 64, 34); g.tx.needsUpdate = true; } });
   swheel.rotation.z = -t.st * 2.2; pedG.position.z = 3.1 + t.g * 0.06; pedB.position.z = 3.1 + t.b * 0.06; needle.rotation.z = (t.f / 100 - 0.5) * -2.4;
   obsMesh.forEach((m, i) => (m.visible = !t.hr && !t.oh.includes(i))); // dağ yolunda düz yolun engelleri yok
+  salMesh.forEach((ip, i) => { ip.rotation.x = (t.sa || [])[i] || 0; }); // salıncaklar (açıyı oda sahibi hesaplar)
+  { const el = $('polisIpucu'), on = !!t.tt && ch; if (el.classList.contains('on') !== on) el.classList.toggle('on', on); } // yayında polis kovalarken: takip edenler polise atlar
   engelMesh.forEach((g, i) => { // seyircinin koyduğu engel: üstünde koyanın adı; çarpılınca yana savrulmuş durur
     const e = (t.en || [])[i]; g.visible = !!e && t.s === 'run'; if (!g.visible) return;
     const [x, z, ad, vurdu] = e; g.position.set(x + (vurdu ? 3.2 : 0), 0, z); g.rotation.y = Math.atan2(cx(z + 1) - cx(z), 1) + (vurdu ? 0.7 : 0);
@@ -339,7 +383,7 @@ export function draw(V, dt) {
   if (ks > 0) { const a = new THREE.Vector3(kx, 2, kz + 1), b = nozzle.position, pts = []; const sag = Math.max(0.1, (7.5 - a.distanceTo(b)) * 0.18); for (let i = 0; i <= 6; i++) { const u = i / 6; pts.push(a.clone().lerp(b, u).add(new THREE.Vector3(0, -Math.sin(u * Math.PI) * sag, 0))); } hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, 0.06, 6), hoseMat); scene.add(hose); }
   const me = V.p.find((p) => p.id === net.myId), seen = new Set(), { yeni, oran } = durumAkisi(V);
   for (const p of V.p) {
-    seen.add(p.id); let o = pm.get(p.id); if (o && (o.c !== p.c || o.gv !== govdeSec(p))) { scene.remove(o.g); if (o.rig) scene.remove(o.rig.root); pm.delete(p.id); delete RP[p.id]; o = null; } /* lobide karakter değişti */ if (!o) { o = playerMesh(p.c); o.c = p.c; o.gv = govdeSec(p); pm.set(p.id, o); o.body.visible = false; o.s.forEach((m) => (m.visible = false)); o.l.forEach((m) => (m.visible = false)); /* model yüklenene dek eski kutu karakter görünmesin */ if (p.bt) { add(o.body, SG, M(0x111111), 0, 1.03, 0.01, 0.265, 0.3, 0.265); add(o.body, BG, new THREE.MeshBasicMaterial({ color: 0xffffff }), 0, 1.07, 0.25, 0.26, 0.05, 0.05); } makeRig(p.c, scene, p.bt ? 'haydut' : p.yd ? 'seyirci' : null, BOY, o.gv).then((r) => { if (!r) { o.body.visible = true; o.s.forEach((m) => (m.visible = true)); o.l.forEach((m) => (m.visible = true)); return; } /* model yüklenemezse kutu karakter */ if (pm.get(p.id) !== o) { scene.remove(r.root); return; } levyeTak(r); o.rig = r; o.body.visible = false; o.s.forEach((m) => (m.visible = false)); o.l.forEach((m) => (m.visible = false)); }); o.tagAd = etiketYazi(p); o.tag = isimEtiketi(o.tagAd, etiketRenk(p)); if (p.yd) o.tag.scale.set(2.1, 0.525, 1); /* yayında okunsun: seyirci adı büyük */ o.g.add(o.tag); RP[p.id] = Float32Array.from(p.P); }
+    seen.add(p.id); let o = pm.get(p.id); if (o && (o.c !== p.c || o.gv !== govdeSec(p))) { karakterSil(p.id, o); o = null; } /* lobide karakter değişti */ if (!o) { o = playerMesh(p.c); o.c = p.c; o.gv = govdeSec(p); pm.set(p.id, o); o.body.visible = false; o.s.forEach((m) => (m.visible = false)); o.l.forEach((m) => (m.visible = false)); /* model yüklenene dek eski kutu karakter görünmesin */ if (p.bt) { add(o.body, SG, M(0x111111), 0, 1.03, 0.01, 0.265, 0.3, 0.265); add(o.body, BG, new THREE.MeshBasicMaterial({ color: 0xffffff }), 0, 1.07, 0.25, 0.26, 0.05, 0.05); } makeRig(p.c, scene, p.bt ? 'haydut' : p.yd ? 'seyirci' : null, BOY, o.gv).then((r) => { if (!r) { o.body.visible = true; o.s.forEach((m) => (m.visible = true)); o.l.forEach((m) => (m.visible = true)); return; } /* model yüklenemezse kutu karakter */ if (pm.get(p.id) !== o) { scene.remove(r.root); return; } levyeTak(r); o.rig = r; o.body.visible = false; o.s.forEach((m) => (m.visible = false)); o.l.forEach((m) => (m.visible = false)); }); o.tagAd = etiketYazi(p); o.tag = isimEtiketi(o.tagAd, etiketRenk(p)); if (p.yd) o.tag.scale.set(2.1, 0.525, 1); /* yayında okunsun: seyirci adı büyük */ o.g.add(o.tag); RP[p.id] = Float32Array.from(p.P); }
     const P = RP[p.id]; araDeger(o, p, P, yeni, oran);
     o.g.visible = !p.d;
     const B = o.body; B.position.set(P[0], P[1], P[2]); v1.set(P[6] - P[0], P[7] - P[1], P[8] - P[2]); if (v1.lengthSq() < 1e-6) v1.set(0, 1, 0); B.quaternion.setFromUnitVectors(UP, v1.normalize()).multiply(qY.setFromAxisAngle(UP, p.y));
@@ -348,7 +392,7 @@ export function draw(V, dt) {
     o.tag.position.set(P[6], P[7] + 0.62, P[8]);
     if (p.kz && !o.kasaM) { o.kasaM = add(scene, BG, M(0xb07a3a), 0, 0, 0, 0.5, 0.3, 0.5); } if (o.kasaM) { o.kasaM.visible = !!p.kz && !p.d; if (p.kz) { o.kasaM.position.set((P[9] + P[12]) / 2, (P[10] + P[13]) / 2 + 0.1, (P[11] + P[14]) / 2); o.kasaM.rotation.y = p.y; } } // elindeki erzak kasası
     eldeCiz(o, p, P);
-    if (p.th && !o.tahta) { o.tahta = add(scene, BG, tahtaRenk, 0, 0, 0, 0.26, 0.05, 1.3); } if (o.tahta) { o.tahta.visible = !!p.th && !p.d; if (p.th) { o.tahta.position.set((P[9] + P[12]) / 2, (P[10] + P[13]) / 2 + 0.05, (P[11] + P[14]) / 2); o.tahta.rotation.set(0, p.y + Math.PI / 2, 0.15); } } // elindeki tahta (kollar arasında, yana doğru)
+    tahtaCiz(o, p, P);
     if (o.rig) { const icde = p === me && (camM === 's' || camM === 'y' || camM === 'b'); o.rig.root.visible = !p.d && !icde; o.tag.visible = !icde; if (o.rig.levye) o.rig.levye.visible = !p.s && !p.sz; /* koltuktayken levye görünmez (direksiyon ve pompa elde) */
       const eller = p === me && (camM === 'b' || camM === 's' || camM === 'y') && !p.d; /* koltukta da kendi ellerin görünür: direksiyon, yağ kolu, pompa */ for (const k of [0, 1]) { o.s[k].visible = eller; if (eller) { o.s[k].material = o.elMat || (o.elMat = M(COL[p.c % 4])); o.s[k].scale.setScalar(0.075 * BOY); } } /* birinci şahısta kendi eldivenlerin görünür */ /* koltuktan bakan kendini görmez */ if (!p.d) {
         // Fizik bedeni kısa bacaklı (kalça ayaktan 0,5 m yukarıda); uzun bacaklı modeller çömelik durmasın diye
@@ -362,7 +406,7 @@ export function draw(V, dt) {
       } }
     for (let k = 0; k < 4; k++) { const sd = k % 2 ? -1 : 1; v1.set(sd * (k < 2 ? 0.38 : 0.15), k < 2 ? 0.62 : -0.04, 0).applyQuaternion(B.quaternion).add(B.position); v2.set(P[9 + k * 3], P[10 + k * 3], P[11 + k * 3]); limbV(o.l[k], v1, v2, k < 2 ? 0.1 : 0.115); }
   }
-  for (const [id, o] of pm) if (!seen.has(id)) { scene.remove(o.g); if (o.tahta) scene.remove(o.tahta); if (o.kasaM) scene.remove(o.kasaM); if (o.rig) scene.remove(o.rig.root); pm.delete(id); delete RP[id]; }
+  for (const [id, o] of pm) if (!seen.has(id)) karakterSil(id, o);
   const seat = ui.camMode >= 0 ? ui.camMode : me ? me.s : 0;
   ui.koltukta = !!(me && me.s && t.s === 'run'); if (!ui.koltukta) ui.koltukUzak = false;
   const kS = ui.koltukUzak ? 0 : seat; // kamera için koltuk: C ile uzaktan bakışa geçilmişse kasadaki gibi
@@ -376,7 +420,7 @@ export function draw(V, dt) {
     if (!DUS.z) { DUS.z = cT.Z; DUS.p.set(cx(cT.Z) - 15, yH(cT.Z) - 3, cT.Z - 12); } // vadinin üstünde, boşlukta: yamaç ve düşen kamyon birlikte görünür
     pivot.updateMatrixWorld(true); v1.copy(DUS.p); world.localToWorld(v1); v2.set(0, 0.5, -1.5);
   }
-  else if (ch && !(kS && t.s === 'run')) { v1.set(0, 7.6, -15.2); v2.set(0, 1.2, -6.2); orbit(); } // (2026-12-16: telefonda çok uzaklaşıyordu; artık kasanın arkası ve polis yakından) // kovalamaca kamerası yalnız kasadakilere; koltuktakiler aynadan izler // kovalamaca: kamera uzaklaşır, kamyon ve polis birlikte görünür
+  else if (ch && !(kS && t.s === 'run')) { kovKamera(qz, dt); orbit(); } // (2026-12-16: telefonda çok uzaklaşıyordu; artık kasanın arkası ve polis yakından) // kovalamaca kamerası yalnız kasadakilere; koltuktakiler aynadan izler // kovalamaca: kamera uzaklaşır, kamyon ve polis birlikte görünür
   else if (kS === 1 && t.s === 'run') { cabPt(v1, 0.7, 2.95, 2.0); const c = Math.cos(ui.sEgim - 0.02) * 30; cabPt(v2, 0.7 + Math.sin(ui.sBakis) * c, 2.95 + Math.sin(ui.sEgim - 0.02) * 30, 2.0 + Math.cos(ui.sBakis) * c); } // şoför: kendi koltuğundan; fareyle başını çevirir
   else if (kS === 2 && t.s === 'run') { cabPt(v1, -0.7, 2.95, 2.0); const c = Math.cos(ui.sEgim - 0.025) * 30; cabPt(v2, -0.7 + Math.sin(ui.sBakis) * c, 3.0 + Math.sin(ui.sEgim - 0.025) * 30, 2.0 + Math.cos(ui.sBakis) * c); } // yolcu: kendi koltuğundan yolu net görür // şoför: boyu kısa, göz tablonun hizasında — gökyüzü ve ağaç tepeleri görünür, yol görünmez
   else if (fp) { // birinci / üçüncü şahıs: göz noktası kalçadan alınıp yumuşatılır (jöle gövdenin sallanması kameraya geçmesin)

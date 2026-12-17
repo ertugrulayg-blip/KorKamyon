@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { KENNEY, loadModel, scatter, spawn } from './models.js';
 import { ui } from './state.js';
-import { SEZ, DIREKSIYON, DIR_EGIM, BOX, BUMP, CEP, cepGen, DAG, DKAYA, DKOY, DOK, DTAS, KENAR, TESIS, HZ, INLET, LEN, OBS, PER, POLZ, TK, WHEEL, Z0, clamp, cx, dagSag, dagSol, karK, kesit, kopyaZ, koyK, srnd, yH } from './world.js';
+import { SAL, SEZ, DIREKSIYON, DIR_EGIM, BOX, BUMP, CEP, cepGen, DAG, DKAYA, DKOY, DOK, DTAS, KENAR, TESIS, HZ, INLET, LEN, OBS, PER, POLZ, TK, WHEEL, Z0, clamp, cx, dagSag, dagSol, karK, kesit, kopyaZ, koyK, srnd, yH } from './world.js';
 import { AIR, BARBEKU, BARR, CR, DEPO, DRL, EXT, KOL, KOL_BOY, POMPA, POMPA_SAP, RAD, SPOT, TAHTA, TEZGAH } from './sim.js';
 
 // ---------- görüntü ----------
@@ -172,6 +172,18 @@ export const obsMesh = OBS.map((o) => { const g = new THREE.Group(); g.position.
     spawn(KENNEY + 'car/' + ['sedan', 'taxi', 'van', 'suv', 'hatchback-sports'][i % 5] + '.glb', g, 0, 0, 0, 1.5, sd * (Math.PI / 2 + 0.25)).then((c) => { if (!c) return; kutu.visible = false; for (const x of [-2.4, 0, 2.4]) spawn(KENNEY + 'car/cone.glb', g, x, 0, -2.6, 1.15); });
     add(kutu, BG, M(0xff5a5f), 0, 0.6, 0, 3, 1.2, 0.5); add(kutu, BG, M(0xffffff), 0, 0.6, 0.02, 1, 1.2, 0.5); world.add(g); return g; } add(g, BG, M(0xff5a5f), 0, 0.6, 0, 3, 1.2, 0.5); add(g, BG, M(0xffffff), 0, 0.6, 0.02, 1, 1.2, 0.5); world.add(g); return g; });
 // Seyircinin yola koyduğu engeller (sim.js T.engel, en çok 3): yan durmuş araba, önünde koniler. hud.js konumlar, ad etiketini ekler.
+// Salıncak: korkuluğa dikili direk, dışarı uzanan kol, iki ip ve tahta oturak. İp ve oturak 'ip' grubunda: hud.js sallar.
+export const salMesh = SAL.map((s) => {
+  const ahsap = M(0x8a5a32), demir = M(0x2b2f36), ipM = M(0xd9c79a);
+  const g = new THREE.Group(); g.position.set(0, 0, s.z); truck.add(g);
+  add(g, BG, demir, s.s * 1.45, 2.42, 0, 0.09, 1.24, 0.09); // direk (korkuluğun üstünden)
+  add(g, BG, demir, s.s * 1.83, s.ust + 0.04, 0, 0.86, 0.08, 0.09); // dışarı uzanan kol
+  const destek = add(g, BG, demir, s.s * 1.63, 2.72, 0, 0.06, 0.6, 0.06); destek.rotation.z = s.s * -0.85; // çapraz destek
+  const ip = new THREE.Group(); ip.position.set(s.x, s.ust, 0); g.add(ip);
+  for (const dx of [-0.24, 0.24]) add(ip, BG, ipM, dx, -s.ip / 2, 0, 0.025, s.ip, 0.025);
+  add(ip, BG, ahsap, 0, -s.ip - 0.02, 0, 0.6, 0.05, 0.3); // oturak
+  return ip;
+});
 export const engelMesh = [0, 1, 2].map((i) => {
   const g = new THREE.Group(); g.visible = false; world.add(g);
   const yedek = new THREE.Group(); g.add(yedek); // model gelmezse kırmızı-beyaz bariyer
