@@ -202,6 +202,15 @@ Neden: oyun telefonda dikey izleniyor; çok yazı ve uzak kamera seyircinin ne o
 - Sahibinin isteğiyle iri göğüs ve V yaka; göğüsler iki kemikle yaylı zıplar (kalçanın dünyadaki dikey ivmesinden; en çok 0,3 rad). Tarz çizgi film oyuncağı, açık saçık değil (TikTok kuralları).
 - Seyirci yardımcılarının yarısı kadın: adın özetinden seçilir, aynı seyirci hep aynı gövdeyle gelir. Haydut, barmen ve oyuncular motorcu.
 
+### 2026-12-17 — Salıncak, polis ipucu, 10 yardımcı, izleyiciyle zorluk, cinsiyet, tahta çakma
+- Kasanın iki yanında birer salıncak (`SAL`, world.js): yorumda "salıncak" yazan 20 sn sallanır; boştaki yardımcılar da arada biner.
+- Yardımcılar polise kendiliğinden atlamaz (sahibi vazgeçti): polis kovalarken sol üstte "🚓 Takip et → polis arabasına atla!" yazar (`#polisIpucu`, kamyonu kapatmaz); takip eden seyircinin yardımcısı atlar.
+- Kasada en çok 10 yardımcı (`KASADA`).
+- Polis kovalarken kamera geri çekilir; polis uzaklaştıkça en çok iki katı uzağa (`kovKamera`, hud.js).
+- İzleyici sayısı arttıkça kamyon hasarı ve benzin harcaması artar: 10 kişiye kadar eskisi gibi, 200 kişide ve üstünde 2 kat, arası doğrusal (`izleyici()`, seyirci.js; `T.zor`, sim.js). Sayı TikTok'un `roomUser` olayından gelir (TikFinity ve masaüstü bağlantısı).
+- Seyirci yorumda "erkek" / "kadın" (kız, adam, male, female…) yazarak yardımcısının gövdesini seçer; seçmeyenin gövdesi adına göre. Seçim oyun boyunca akılda kalır (en çok 500 kişi).
+- Tahta çakma görünür oldu: çakan yüzünü kenara döner, sol el tahtayı kenara bastırır, sağ eldeki levye 6 kez iner (her vuruşta tak sesi, tahtada bir çivi başı belirir). Tahta, karakter yeniden kurulunca ortada kalıyordu: düzeltildi.
+
 ## Açık kararlar
 - **İsim:** "Road Hogs" kalıcı mı; marka/Steam araması sahibinde.
 - **Fiyat ve çıkış biçimi:** erken erişim mi, tam sürüm mü.

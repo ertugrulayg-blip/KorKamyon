@@ -6,15 +6,15 @@
 // Hediyeler ekranda anlatılmaz ama işler: gönderenin adı bir yardımcıya yazılır, güller benzin, bela/kurtarış hediyeleri.
 // Bağlantı (TikTok, TikFinity, deneme düğmeleri) tiktok.js'te; buradaki işlevler olayları oyuna uygular.
 import { ARKA, KENAR, WHEEL, clamp, rnd } from './world.js';
-import { HARITA, SEZ } from './world.js';
-import { engelKoy, haydutGetir, yanginCikar, sezKalk, sezUzan, AH, AIR, BOT, PC, DEPO, DH, DRL, EX, EXT, FIRE, RAD, SPOT, T, TAHTA, fromCab, mkPlayer, place, players, say, tX, tZ } from './sim.js';
+import { HARITA, SAL, SEZ } from './world.js';
+import { salBin, salBos, salIn, engelKoy, haydutGetir, yanginCikar, sezKalk, sezUzan, AH, AIR, BOT, PC, DEPO, DH, DRL, EX, EXT, FIRE, RAD, SPOT, T, TAHTA, fromCab, mkPlayer, place, players, say, tX, tZ } from './sim.js';
 
 // ---------- ayarlar (oynayıp ayarlanacak) ----------
 export const KALP_ESIK = 100; // bu kadar kalpte bir "kalp gücü" (en acil belayı bitirir)
 export const BELA_ARA = 30; // yorumla çıkan iki bela arasında en az bu kadar sn
 export const GUL_YAKIT = 5, GUL_YANGIN = 10; // her gül +%5 benzin; 10 gül biriktiğinde yangın söner (yangın yoksa hazır bekler)
 const KALP_YAKIT = 0.05; // kalp başına yakıt (%): 1000 kalp = %50
-const KASADA = 6; // (2026-12-16: 4 → 6) kasada toplam kişi: gerçek oyuncular (şoför hariç) + yardımcılar
+const KASADA = 10; // (2026-12-16: 4 → 6, 2026-12-17: → 10) kasada toplam kişi: gerçek oyuncular (şoför hariç) + yardımcılar
 const SURE_TABAN = 20, SURE_ELMAS = 3, SURE_UST = 30; // görev süresi (sn): 20 + elmas × 3, en çok 30 sn (bir seyirci kasada 30 sn'den fazla durmaz)
 const BOS_GIT = 6; // işi kalmayan yardımcı bu kadar sn boş bekleyince görevini bitirip kasadan iner
 const YORUM_SURE = 15, YORUM_ARA = 30; // yorumla gelen yardımcının görev süresi; aynı seyircinin iki yardım yorumu arası (sn)
@@ -44,6 +44,29 @@ const temizAd = (s) => String(s || '').replace(/[|\u0000-\u001f]/g, '').trim().s
 
 // Yayın kipi: TikTok'a bağlanınca (ya da deneme düğmesine basınca) açılır.
 export function yayinKipi(acik) { T.tt.on = !!acik; }
+
+// ---------- izleyici sayısı → zorluk ----------
+// Yayını izleyen kişi arttıkça kamyon daha çok hasar alır, daha çok benzin yakar (2026-12-17).
+// IZ_TABAN kişiye kadar eski hal (1 kat); IZ_TAM kişide ve üstünde en çok ZOR_UST kat. Arası doğrusal.
+const IZ_TABAN = 10, IZ_TAM = 200, ZOR_UST = 2;
+export function izleyici(n) {
+  n = Math.max(0, Number(n) || 0);
+  T.tt.izl = n;
+  T.zor = 1 + (ZOR_UST - 1) * Math.min(1, Math.max(0, (n - IZ_TABAN) / (IZ_TAM - IZ_TABAN)));
+}
+
+// ---------- seyircinin kendi seçtiği gövde ----------
+// Yorumda "erkek" / "kadın" yazan seyircinin yardımcısı o gövdeyle görünür (seçmeyenin gövdesi adına göre).
+const ERKEK_KELIME = ['erkek', 'adam', 'oglan', 'oğlan', 'male', 'man', 'boy'], KADIN_KELIME = ['kadin', 'kiz', 'bayan', 'female', 'woman', 'girl'];
+const CINS_UST = 500; // en çok kaç seyircinin seçimi akılda tutulur
+export const cinsiyet = new Map(); // seyirci adı → 'e' | 'k'
+export const cinsiyetOf = (nick) => cinsiyet.get(nick) || '';
+function cinsiyetYorum(nick, k) {
+  const e = varMi(k, ERKEK_KELIME), kz = varMi(k, KADIN_KELIME);
+  if (e === kz) return; // ikisi de yok ya da ikisi birden: belirsiz
+  cinsiyet.delete(nick); cinsiyet.set(nick, e ? 'e' : 'k');
+  if (cinsiyet.size > CINS_UST) cinsiyet.delete(cinsiyet.keys().next().value);
+}
 
 function akisEkle(tur, nick, metin = '') {
   T.tt.akis.unshift([tur, nick, metin, AKIS_SURE]);
@@ -140,6 +163,7 @@ const tekle = (w) => w.replace(/(.)\1+/g, '$1');
 const kelimeler = (s) => kucuk(s).replace(/\u0307/g, '').split(/[^a-zçğöşüâî0-9]+/).filter(Boolean).map(tekle);
 const varMi = (k, liste) => k.some((w) => liste.some((l) => tekle(l) === w));
 const SEZ_KELIME = ['şezlong', 'sezlong', 'şezlon', 'sezlon', 'chair', 'sunbed'];
+const SAL_KELIME = ['salincak', 'salinca', 'swing'], SAL_SURE = 20; // yorumla salıncağa binen ne kadar sallanır (sn)
 const BELA_KELIME = { // kucuk() biçiminde: ı → i
   yangin: ['yak', 'yangin', 'ateş', 'ates', 'fire', 'burn'],
   polis: ['polis', 'police', 'cop', 'cops'],
@@ -149,18 +173,20 @@ const BELA_KELIME = { // kucuk() biçiminde: ı → i
 const belaOlur = (is) => (is === 'yangin' ? !FIRE.on : is === 'polis' ? !HARITA && PC.st === 0 : is === 'engel' ? !HARITA : !BOT); // dağ yolunda polis ve engel yok
 const sezSira = []; let sezde = null; // sezde: { h (yardımcı), nick, t (kalan sn), yatti }
 // Kasada yalnız görevdeki (adı yazılı) yardımcılar durur: hediye gelince yenisi eklenir, görevi bitince kasadan kalkar.
-// En çok kapasite() kadar: tek başına yayın yapan şoförün arkasında KASADA (6), her gerçek oyuncu için bir eksik.
+// En çok kapasite() kadar: tek başına yayın yapan şoförün arkasında KASADA (10), her gerçek oyuncu için bir eksik.
 const kapasite = () => (T.tt.on && T.state !== 'lobby' ? Math.max(1, KASADA + 1 - gercekler().length) : 0);
 const bosYardimci = () => yardimcilar().find((q) => !q.name && !(sezde && sezde.h === q)) || (yardimcilar().length < kapasite() ? yardimciEkle() : null);
 export function yorum(nick, metin) {
   yayinKipi(true); nick = temizAd(nick);
   const k = kelimeler(metin);
+  cinsiyetYorum(nick, k); // "erkek" / "kadın": oyun dışında da akılda kalır
   if (T.state !== 'run') return;
   if (varMi(k, SEZ_KELIME)) {
     if ((sezde && sezde.nick === nick) || sezSira.includes(nick) || sezSira.length >= SEZ_SIRA) return;
     sezSira.push(nick); if (sezde || sezSira.length > 1) say('ttSezSira', nick + '|' + sezSira.length);
     return;
   }
+  if (varMi(k, SAL_KELIME) || k.some((w) => w.startsWith('salinc'))) { salYorum(nick); return; } // "salıncak", "salıncağa"
   if (varMi(k, YARDIM_KELIME) || k.some((w) => w.startsWith('yardim'))) { yorumYardim(nick); return; } // "yardımcı", "yardımaa" da
   const is = Object.keys(BELA_KELIME).find((b) => varMi(k, BELA_KELIME[b]));
   if (!is || T.tt.belaT > 0 || T.cd > 0 || !belaOlur(is)) return;
@@ -264,6 +290,7 @@ export function stepSeyirci(dt) {
   const ust = kapasite();
   for (const h of yardimcilar()) if (!h.name && !(sezde && sezde.h === h)) cikar(h);
   let Y = yardimcilar();
+  for (const h of Y) h.cins = h.name ? cinsiyetOf(h.name) : ''; // seyircinin seçtiği gövde (snap → hud.js govdeSec)
   while (Y.length > ust) { const h = Y.slice().sort((a, b) => a.gorevT - b.gorevT)[0]; if (sezde && sezde.h === h) sezde = null; cikar(h); Y = yardimcilar(); }
   if (T.state !== 'run') { for (const h of Y) h.inp = {}; return; }
   while (bekleyen.length && Y.length < ust) { const [n, s] = bekleyen.shift(); gorevVer(n, s); Y = yardimcilar(); }
@@ -293,6 +320,7 @@ function yonet(h, dt, alinan) {
   h.can = 100; // yardımcılar bayılmaz
   if (sezde && sezde.h === h) { sezYonet(h, I, dt); h.inp = I; return; }
   if (h.polisAv) { if (polisAdim(h, I, dt)) { h.inp = I; return; } }
+  if (h.sal || h.salHedef != null) { if (salYonet(h, I, dt)) { h.inp = I; return; } }
   if (h.gorevT > 0) { h.gorevT -= dt; if (h.gorevT <= 0) { h.gorevT = 0; say('ttGorevBitti', h.name); h.name = ''; } }
   let is = null;
   if (h.gorevT > 0 && h.dead <= 0) for (const c of isler(h)) { // her aleti bir yardımcı alır; haydutu en çok iki yardımcı döver
@@ -381,8 +409,44 @@ function polisAdim(h, I, dt) {
 }
 
 // İşi olmayan yardımcı kendi köşesinde sakince bekler (eskiden zıplıyordu: kasada sürekli titreşim gibi görünüyordu).
-const EVLER = [[0, -2.0], [0.9, -4.3], [-0.9, -4.3], [0, -6.3], [0.9, -6.3], [-0.9, -2.0]];
+// ---------- salıncak ----------
+// Yorumda "salıncak" yazan seyircinin yardımcısı boş salıncağa koşar, biner, SAL_SURE sn sallanır.
+// İşi olmayan yardımcı da canı sıkılınca boş salıncağa biner; iş çıkınca (yangın, lastik, polis…) atlayıp işe koşar.
+const salAlinmis = (i) => !salBos(i) || yardimcilar().some((q) => q.salHedef === i);
+function salYorum(nick) {
+  let i = SAL.findIndex((s, j) => !salAlinmis(j));
+  if (i < 0) { // ikisi de dolu: canı sıkıldığı için binmiş bir yardımcı yerini yorum yazana bırakır
+    const bos = yardimcilar().find((q) => !q.salYorum && (q.sal || q.salHedef != null));
+    if (!bos) return;
+    i = bos.sal ? bos.sal - 1 : bos.salHedef;
+    if (bos.sal) salIn(bos);
+    bos.salHedef = null;
+  }
+  gorevVer(nick, SAL_SURE, false);
+  const h = yardimcilar().find((q) => q.name === nick);
+  if (!h) return;
+  Object.assign(h, { salHedef: i, salYorum: true, salYol: 0 }); say('ttSal', nick);
+}
+// true: bu adımı salıncak yönetti; false: salıncak bitti (ya da işe koştu), olağan akış sürer
+function salYonet(h, I, dt) {
+  const i = h.sal ? h.sal - 1 : h.salHedef;
+  const birak = h.gorevT <= dt || h.dead > 0 || (!h.salYorum && (isler(h).length > 0 || polisVar()));
+  if (birak) { if (h.sal) salIn(h); h.salHedef = null; h.salYorum = false; return false; } // görevi olağan akış bitirir
+  h.gorevT -= dt; h.bosT = 0; h.is = '';
+  if (h.sal) return true; // sallanıyor (pozu sim.js verir)
+  if (salBos(i) === false) { h.salHedef = null; return false; } // başkası bindi
+  const s = SAL[i], d = yuru(h, I, s.s * 1.0, s.z, 0.3, dt, 'sal');
+  if (d < 0.55) { salBin(h, i); h.salHedef = null; }
+  else if ((h.salYol += dt) > 12) { h.salHedef = null; return false; } // varamadı
+  return true;
+}
+
+const EVLER = [[0, -2.0], [0.9, -4.3], [-0.9, -4.3], [0, -6.3], [0.9, -6.3], [-0.9, -2.0], [0.9, -2.0], [-0.9, -6.3], [0, -3.2], [0, -5.3]];
 function bosta(h, I, dt) {
+  if (h.gorevT > 8 && (h.bosT || 0) > 1.5 && Math.random() < dt * 0.6) { // canı sıkıldı: boş salıncak varsa biner
+    const i = SAL.findIndex((s, j) => !salAlinmis(j));
+    if (i >= 0) Object.assign(h, { salHedef: i, salYorum: false, salYol: 0 });
+  }
   const i = yardimcilar().indexOf(h), [x, z] = EVLER[i % EVLER.length];
   yuru(h, I, x + Math.sin(T.t * 0.4 + h.ev * 6) * 0.25, z, 0.35, dt, 'ev');
 }

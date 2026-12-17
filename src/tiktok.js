@@ -4,7 +4,7 @@
 //  2) Yerel WebSocket köprüsü (web ve masaüstü): TikFinity masaüstü uygulaması açıkken ws://localhost:21213/ adresi.
 // Olay biçimleri: tiktok-live-connector 1.x/2.x ve TikFinity ({event, data}) — hepsi cevir() ile tek biçime indirilir.
 import { net } from './state.js';
-import { hediye, kalp, paylasim, takip, yayinKipi, yorum } from './seyirci.js';
+import { hediye, izleyici, kalp, paylasim, takip, yayinKipi, yorum } from './seyirci.js';
 
 export const TT = { durum: 'kapali', hata: '', kaynak: '' }; // durum: kapali | baglaniyor | bagli | hata
 export const TIKFINITY = 'ws://localhost:21213/';
@@ -29,6 +29,7 @@ export function olay(tur, d) {
   else if (tur === 'follow') takip(nick);
   else if (tur === 'share') paylasim(nick);
   else if (tur === 'chat') yorum(nick, d.comment);
+  else if (tur === 'roomUser' && (d.viewerCount ?? d.total) !== undefined) izleyici(d.viewerCount ?? d.total); // izleyici sayısı (birkaç saniyede bir gelir)
 }
 
 // ---------- bağlantı ----------

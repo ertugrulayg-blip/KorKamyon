@@ -23,6 +23,8 @@
   /* sol üst: gidilen yol, rekor, rekora kalan (sonsuz yol sürerken) */
   #km{position:absolute;left:8px;top:6px;display:none;text-align:left;font-weight:900;line-height:1.15;white-space:nowrap;text-shadow:0 2px 3px rgba(0,0,0,.75),0 0 2px #000} /* sol üst: gidilen yol ve rekor, kalp satırının hizasında */
   #km .m{font-size:19px;color:#fff}#km .r{font-size:13px;color:#ffe14d}#km .r.kaldi{color:#ff9a3d;animation:kmNabiz .8s infinite alternate}#km.yeni .r{color:#3ddc84;animation:kmNabiz .5s infinite alternate}
+  #polisIpucu{position:absolute;left:8px;top:50px;display:none;max-width:44vw;padding:4px 9px;border-radius:10px;background:rgba(20,40,120,.78);border:2px solid #ff4d5a;font-size:13px;font-weight:900;color:#fff;text-align:left;animation:kmNabiz .7s infinite alternate} /* sol üstte, km'nin altında: kamyonu kapatmaz */
+  body.yayin #polisIpucu.on{display:block}
   @keyframes kmNabiz{to{transform:scale(1.08);transform-origin:left center}}
   #oda{display:none} /* oda adı oyun ekranında yazmaz (lobide görünür) */
   /* oyun canlı yayın için: oyuncuya yönelik ipuçları (F'ye bas, E'ye bas), rol yazısı ve görev listesi ekranda yok (2026-12-16) */
@@ -190,7 +192,7 @@
 </div></div>
 <div id="hud">
   <div id="rol"></div>
-  <div id="km"><div class="m"></div><div class="r"></div></div><div id="sag"><div id="oda"></div><div id="kalpDoldur"><span>❤️</span><b data-t="kalpDoldur"></b></div><div id="yakit"><i></i><b></b></div><div id="can"><i></i><b></b></div><div id="hediyeler"><div class="ic"></div></div><div id="gorev"></div></div><div id="ileri" data-t="ileri"></div>
+  <div id="km"><div class="m"></div><div class="r"></div></div><div id="polisIpucu" data-t="polisIpucu"></div><div id="sag"><div id="oda"></div><div id="kalpDoldur"><span>❤️</span><b data-t="kalpDoldur"></b></div><div id="yakit"><i></i><b></b></div><div id="can"><i></i><b></b></div><div id="hediyeler"><div class="ic"></div></div><div id="gorev"></div></div><div id="ileri" data-t="ileri"></div>
   <div id="egitim"></div><div id="isaret"></div><div id="eylem"></div>
   <div id="afis"></div>
 </div>
@@ -282,6 +284,6 @@
     <b data-k="s" class="kucuk" data-t="b_kalk"></b><b data-k="t" class="kucuk" data-t="b_tanker"></b><b data-k="u" class="kucuk" data-t="b_kol"></b><b data-k="sp" class="kucuk" data-t="b_pompa"></b>
   </div>
 </div>
-<script type="module" src="src/main.js?v=103"></script>
+<script type="module" src="src/main.js?v=104"></script>
 </body>
 </html>

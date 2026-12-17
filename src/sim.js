@@ -1,5 +1,5 @@
 // Oyun benzetimi: yalnız oda sahibinde çalışır. Kamyon, oyuncular, tanker, polis, yük, yangın, haydut.
-import { SEZ, BOY, zeminY, DIREKSIYON, DIR_EGIM, DIR_R, CEP, cepGen, DOK, tesisYakin, kesit, karK, koyK, sagBanket, solBanket, ARKA, DAG, DKAYA, DTAS, HARITA, KENAR, NORMAL, egim, haritaSec, yH, ASAMA, BOX, BUMP, BUMP_V, DONGU, HZ, INLET, LEN, OBS, PER, SONSUZ, PK, PK2, POLZ, RAIN, SEAT, SEAT_T, TK, WHEEL, box, clamp, cx, rnd } from './world.js';
+import { SAL, SEZ, BOY, zeminY, DIREKSIYON, DIR_EGIM, DIR_R, CEP, cepGen, DOK, tesisYakin, kesit, karK, koyK, sagBanket, solBanket, ARKA, DAG, DKAYA, DTAS, HARITA, KENAR, NORMAL, egim, haritaSec, yH, ASAMA, BOX, BUMP, BUMP_V, DONGU, HZ, INLET, LEN, OBS, PER, SONSUZ, PK, PK2, POLZ, RAIN, SEAT, SEAT_T, TK, WHEEL, box, clamp, cx, rnd } from './world.js';
 
 export let cpc = 1, cps = 0, tX = 0, tZ = 0; // cpc/cps: kabin açısının cos/sin'i
 export const toCab = (x, z) => { tX = x * cpc - (z - HZ) * cps; tZ = HZ + x * cps + (z - HZ) * cpc; }, fromCab = (x, z) => { tX = x * cpc + (z - HZ) * cps; tZ = HZ - x * cps + (z - HZ) * cpc; };
@@ -46,8 +46,20 @@ export function kenarKir(sd, z) {
 }
 const kirikMi = (s, z) => KENAR.some((k) => k.kirik && k.s === s && z > k.z0 - 0.2 && z < k.z1 + 0.2);
 // Kamyon hasarı: her darbe HASAR_CARPAN ile küçülür; yayın uzun sürsün diye kamyon eskisinden ~3 kat dayanıklı (2026-12-16).
+// Yayında seyirci çoğaldıkça hasar ve yakıt harcaması artar (T.zor, 1–2; seyirci.js izleyici() ayarlar).
 const HASAR_CARPAN = 0.35;
-export const hasar = (w, n) => { T.dmg[w] += n * HASAR_CARPAN; };
+export const zor = () => T.zor || 1;
+export const hasar = (w, n) => { T.dmg[w] += n * HASAR_CARPAN * zor(); };
+// ---------- tahta çakma ----------
+// Kırık kenarın yanında F basılı: CAK_SURE sn'de çakılır. Bu sürede levye CAK_VURUS kez iner (hud.js sesi de buna göre çalar).
+export const CAK_SURE = 2.2, CAK_VURUS = 6, KENAR_Y = 1.55;
+// Çakan oyuncunun el hedefi (kamyon çerçevesinde). h 0: sol el tahtayı kenara bastırır; h 1: sağ el levyeyle kalkar, hızla iner.
+function cakEl(pl, h) {
+  const k = pl.cakK, z = clamp(pl.P[5], k.z0 + 0.25, k.z1 - 0.25), ic = k.s * 1.32; // kenarın iç yüzü
+  if (!h) return [ic, KENAR_Y - 0.05, z + 0.28];
+  const u = ((pl.cakT || 0) * CAK_VURUS / CAK_SURE) % 1, kalk = u < 0.65 ? u / 0.65 : 1 - (u - 0.65) / 0.35; // yavaş kalkar, hızlı iner
+  return [ic - k.s * (0.06 + 0.22 * kalk), KENAR_Y + 0.02 + 0.42 * kalk * BOY / 0.7, z - 0.12];
+}
 export const chase = () => PC.st === 1 || PC.st === 2;
 export const run0 = () => T.state === 'run';
 // Oyun mesajı: kod (ve isteğe bağlı parametre) olarak gönderilir; her oyuncu kendi dilinde görür (dil.js).
@@ -126,6 +138,30 @@ export function dropNozzle() {
 const SEZ_Y = 1.58; // minderin üstü
 export const sezYakin = (pl) => SEZ.findIndex((z, i) => Math.hypot(pl.P[3] - z.x, pl.P[5] - z.z) < 0.85 && pl.P[1] > 1.2 && ![...players.values()].some((q) => q.sez === i + 1));
 export function sezUzan(pl, i) { pl.sez = i + 1; pl.tahta = 0; pl.kasa = 0; eldenBirak(pl); pl.pin = [null, null]; if (NZ.holder === pl.id) dropNozzle(); say('sezlong', pl.name); }
+// ---------- salıncak ----------
+// Açı T.salA[i] (rad, + = oturak geriye); binen varsa geniş, boşsa rüzgârda hafif sallanır. Binen oturur, ipleri tutar, ayak sallar.
+const SAL_GENLIK = 0.62, SAL_BOS = 0.07; // binen varken ve boşken salınım genliği (rad)
+T.salA = SAL.map(() => 0); const salFaz = SAL.map((s, i) => i * 1.7), salGen = SAL.map(() => SAL_BOS);
+function salAdim(dt) {
+  SAL.forEach((s, i) => {
+    const dolu = [...players.values()].some((p) => p.sal === i + 1);
+    salGen[i] += ((dolu ? SAL_GENLIK : SAL_BOS) - salGen[i]) * Math.min(1, dt * 0.6); // yavaş yavaş açılır, yavaş yavaş durur
+    salFaz[i] += dt * Math.sqrt(9.8 / s.ip); T.salA[i] = salGen[i] * Math.sin(salFaz[i]);
+  });
+}
+export const salBos = (i) => ![...players.values()].some((p) => p.sal === i + 1);
+export function salBin(pl, i) { pl.sal = i + 1; pl.sez = 0; pl.tahta = 0; pl.kasa = 0; eldenBirak(pl); pl.pin = [null, null]; if (NZ.holder === pl.id) dropNozzle(); }
+export function salIn(pl) { const s = SAL[pl.sal - 1]; pl.sal = 0; if (s) place(pl, s.s * 0.95, 2.0, s.z); } // kasaya geri atlar
+function poseSal(pl) {
+  const i = pl.sal - 1, s = SAL[i], P = pl.P, b = BOY, a = T.salA[i], c = Math.cos(a), si = Math.sin(a);
+  // yerel: x yana, y oturağın üstünden yukarı, z arkaya (karakter -z'ye, kameraya bakar; solu -x). İp bağlantısı etrafında a kadar döner.
+  const set = (k, x, y, z) => { const yy = y - s.ip; P[k * 3] = s.x + x; P[k * 3 + 1] = s.ust + yy * c - z * si; P[k * 3 + 2] = s.z + yy * si + z * c; };
+  const tekme = Math.sin(salFaz[i]) * 0.07; // öne sallanırken bacaklar uzanır
+  set(0, 0, 0.12 * b, 0.04); set(1, 0, 0.52 * b, 0.06); set(2, 0, 0.88 * b, 0.07);
+  set(3, -0.24, 0.5 * b, 0.02); set(4, 0.24, 0.5 * b, 0.02); // eller iplerde
+  set(5, -0.1, -0.06 + tekme, -0.3 - tekme); set(6, 0.1, -0.06 + tekme, -0.3 - tekme);
+  pl.Q.set(P); pl.yaw = Math.PI;
+}
 export function sezKalk(pl) { const z = SEZ[pl.sez - 1]; pl.sez = 0; if (z) place(pl, z.x + (z.x > 0 ? -0.6 : 0.6), 1.95, z.z); } // kasanın ortasına doğru kalkar
 function sezFirla(pl, vx, vz) { const z = SEZ[pl.sez - 1]; pl.sez = 0; if (!z) return; place(pl, z.x, 2.0, z.z); for (let i = 0; i < 21; i += 3) { pl.Q[i] -= (vx || (Math.random() - 0.5) * 2) * 0.05; pl.Q[i + 1] -= 0.12; pl.Q[i + 2] -= vz * 0.05; } pl.stun = 0.8; say('sezlongUcti', pl.name); }
 function poseSez(pl) {
@@ -180,6 +216,7 @@ function izgaraAdim(dt) {
 export const yarala = () => {};
 export function hitPlayer(a, q, fx, fz) {
   if (q.sez) sezFirla(q, fx * 2, fz * 2); // şezlongdakine vurulursa fırlar
+  if (q.sal) salIn(q); // salıncaktakine vurulursa kasaya düşer
   if (a.bot && q.seat) return;
   if (!q.bot) yarala(q, a.bot ? 6 : 10); // levye darbesi: oyuncular haydut'tan güçlü (haydut 6, oyuncu 10)
   if (q.bot) { q.hits++; puan(a, 5); if (q.hits === 2) puan(a, 50, 'haydut'); for (let i = 0; i < 21; i += 3) { q.Q[i] -= fx * 0.055 * q.hits; q.Q[i + 1] -= 0.035 * q.hits; q.Q[i + 2] -= fz * 0.055 * q.hits; } q.stun = 1; q.stealT = 0; q.pin = [null, null]; if (q.hits >= 2 && !(q.outT > 0)) { for (let i = 0; i < 21; i += 3) { q.Q[i] -= fx * 0.2; q.Q[i + 1] -= 0.14; q.Q[i + 2] -= fz * 0.2; } q.outT = 1.3; say('haydutUctu'); } return; } // her şaplakta daha uzağa savrulur
@@ -207,11 +244,13 @@ export function stepPlayer(pl, dt) {
   if (pl.seat === 2 && I.u && !pl.kolU && T.state === 'run') { T.kolT = KOL_T; if (T.oilCd > 0) say('yagBekle', Math.ceil(T.oilCd)); else if (PC.st === 1 || PC.st === 2) { pourOil(pl); say('yagKol', pl.name); } else say('yagPolisYok'); }
   pl.kolU = !!I.u;
   if (pl.sez) { poseSez(pl); return; } // şezlongda keyif
+  if (pl.sal) { poseSal(pl); return; } // salıncakta
   if (pl.seat) { if (T.state === 'run' && !(T.cd > 0) && !chase()) pl.seatT += dt; if (pl.seatT >= SEAT_T) eject(pl); else { poseSeat(pl); return; } } // koltukta 30 saniyeden fazla kalan fırlar
   const st = pl.stun > 0; pl.stun -= dt; pl.gndT -= dt; pl.jumpT -= dt; pl.punchCd -= dt; pl.punchT -= dt;
   const mx = st ? 0 : I.mx || 0, mz = st ? 0 : I.mz || 0, ml = Math.min(1, Math.hypot(mx, mz));
   if (I.yw !== undefined) { let d = I.yw - pl.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); pl.yaw += d * 0.5; } // birinci şahıs: baktığı yöne döner
   else if (ml > 0.1) { let d = Math.atan2(mx, mz) - pl.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); pl.yaw += d * 0.25; }
+  if (pl.cakK) { let d = pl.cakK.s * Math.PI / 2 - pl.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); pl.yaw += d * 0.2; } // çakarken yüzü kenara döner
   const fx = Math.sin(pl.yaw), fz = Math.cos(pl.yaw), lx = fz, lz = -fx;
   if (!I.g || st) { pl.pin[0] = pl.pin[1] = null; if (NZ.holder === pl.id) dropNozzle(); }
   const pinned = pl.pin[0] || pl.pin[1], gnd = pl.gndT > 0, stand = gnd && !st && pl.jumpT <= 0;
@@ -241,7 +280,8 @@ export function stepPlayer(pl, dt) {
   const climb = pinned && I.j; pl.arm += ((climb ? 0.2 : 0.7) * BOY - pl.arm) * 0.12;
   for (let h = 0; h < 2; h++) {
     if (pl.pin[h]) continue; const i = 9 + h * 3, sd = h ? -1 : 1; let tx, ty, tz, k;
-    if (pl.punchT > 0 && h === pl.punchH) { tx = P[3] + fx * 0.95 * BOY; ty = P[4] + 0.05 * BOY; tz = P[5] + fz * 0.95 * BOY; k = 0.6; }
+    if (pl.cakK && !st) { [tx, ty, tz] = cakEl(pl, h); k = h ? 0.55 : 0.4; } // tahta çakma: sol el tahtayı tutar, sağ el levyeyle vurur
+    else if (pl.punchT > 0 && h === pl.punchH) { tx = P[3] + fx * 0.95 * BOY; ty = P[4] + 0.05 * BOY; tz = P[5] + fz * 0.95 * BOY; k = 0.6; }
     else if (I.g && !st) { const up = (gnd ? -0.6 : 0.5) * BOY; tx = P[3] + (fx * 0.5 + lx * sd * 0.2) * BOY; ty = P[4] + up; tz = P[5] + (fz * 0.5 + lz * sd * 0.2) * BOY; k = 0.3; }
     else if (I.fp) { tx = P[3] + (fx * 0.5 + lx * sd * 0.3) * BOY; ty = P[4] + 0.04 * BOY; tz = P[5] + (fz * 0.5 + lz * sd * 0.3) * BOY; k = 0.1; } // birinci şahıs: eller önde, göz önünde
     else { tx = P[3] + lx * sd * 0.64 * BOY; ty = P[4] - 0.36 * BOY; tz = P[5] + lz * sd * 0.64 * BOY; k = 0.1; } // boştaki kollar gövdeden açık durur (tombul gövdeye yapışmasın)
@@ -298,7 +338,8 @@ export function stepPlayer(pl, dt) {
   // tahta: yığının yanında F ile alınır, kırık kenarın yanında F basılı tutularak çakılır
   if (I.u && !pl.luT && !st && !pl.tahta && T.state === 'run' && KENAR.some((k) => k.kirik) && Math.hypot(P[3] - TAHTA[0], P[5] - TAHTA[2]) < 1.2) pl.tahta = 1;
   { const k = pl.tahta && I.u && !st ? KENAR.find((k) => k.kirik && Math.sign(P[3]) === k.s && Math.abs(P[3]) > 0.7 && P[5] > k.z0 - 0.5 && P[5] < k.z1 + 0.5) : null;
-    if (k) { pl.cakT = (pl.cakT || 0) + dt; if (pl.cakT >= 2.2) { k.kirik = false; k.b.on = true; pl.tahta = 0; pl.cakT = 0; puan(pl, 40, 'tahta'); say('kenarTamir', pl.name); } }
+    pl.cakK = k;
+    if (k) { pl.cakT = (pl.cakT || 0) + dt; if (pl.cakT >= CAK_SURE) { k.kirik = false; k.b.on = true; pl.tahta = 0; pl.cakT = 0; pl.cakK = null; puan(pl, 40, 'tahta'); say('kenarTamir', pl.name); } }
     else pl.cakT = Math.max(0, (pl.cakT || 0) - dt * 2); }
   pl.luT = !!I.u;
   if (T.ol.erzak && !st && T.state === 'run') { // erzak: depo (ye / kasa bırak), barbekü (et kızart), satıcı tezgâhı (kasa al)
@@ -318,7 +359,7 @@ export function stepPlayer(pl, dt) {
   const dokta = DOK.on && P[0] < -1.4 && P[0] > DOK.a[0] - 0.15 && P[2] > DOK.a[2] - 0.15 && P[2] < DOK.b[2] + 0.15 && P[1] > 1.2; // satıcı arabasının üstünde
   const disari = (Math.abs(P[0]) > 1.62 || P[2] < ARKA - 0.25 || P[2] > 5.6) && !tankerde && !dokta, tutunuyor = pl.pin[0] || pl.pin[1];
   pl.disT = disari && !tutunuyor && !pl.seat && !pl.onPol ? (pl.disT || 0) + dt : 0; if (pl.disT > 1.2) pl.offT = 99;
-  if (pl.offT > 2.5 || P[2] < (pl.onPol ? -18 : -16) || P[2] > 14 || Math.abs(P[0]) > 12) { pl.dead = 2; pl.sez = 0; pl.tahta = 0; pl.kasa = 0; eldenBirak(pl); pl.pin = [null, null]; if (NZ.holder === pl.id) dropNozzle(); if (T.state === 'run' && !T.dus) { say('dustu', pl.name); puan(pl, -25, 'dusme'); } } // kamyonla birlikte uçurumdan düşen cezalı sayılmaz
+  if (pl.offT > 2.5 || P[2] < (pl.onPol ? -18 : -16) || P[2] > 14 || Math.abs(P[0]) > 12) { pl.dead = 2; pl.sez = 0; pl.sal = 0; pl.tahta = 0; pl.kasa = 0; eldenBirak(pl); pl.pin = [null, null]; if (NZ.holder === pl.id) dropNozzle(); if (T.state === 'run' && !T.dus) { say('dustu', pl.name); puan(pl, -25, 'dusme'); } } // kamyonla birlikte uçurumdan düşen cezalı sayılmaz
 }
 export function stepAir(dt) {
   const h = AH.holder && players.get(AH.holder);
@@ -540,11 +581,12 @@ export function stepTruck(dt) {
   if (HARITA) { T.pax += Math.sin(T.t * 13.7) * Math.sin(T.t * 4.1) * T.v * 0.14 * (1 - koyK(T.Z)); /* asfaltta sarsmaz */ T.paz -= 9.8 * yokus * 0.45; } // dağ: toprak yol sarsar, yokuş kasadakileri geriye iter
   if (!run) return;
   { // yakıt: eskisinin yarı hızında biter (2026-12-16); azaldıkça uyarı
-    const once = T.fuel, harcama = (0.45 + gas * 0.75 + Math.max(0, HARITA ? egim(T.Z) : 0) * gas * 4) * YAKIT_CARPAN;
+    const once = T.fuel, harcama = (0.45 + gas * 0.75 + Math.max(0, HARITA ? egim(T.Z) : 0) * gas * 4) * YAKIT_CARPAN * zor();
     T.fuel = Math.max(0, T.fuel - dt * harcama);
     for (const e of [40, 25, 10]) if (once > e && T.fuel <= e) say('yakitAz', e);
   }
   engelAdim(); // seyircinin yola koyduğu engeller
+  salAdim(dt);
   if (!HARITA) for (const o of OBS) if (!o.hit && o.z - T.Z > ARKA && o.z - T.Z < 5.6 && Math.abs(o.x - T.X) < (o.w || 1.5) + 1) { o.hit = true; jolt(0, 2.2); carpti(); if (Math.random() < 0.5) kenarKir(o.x > T.X ? 1 : -1, rnd(ARKA, 0)); if (o.gate) { T.v *= 0.3; hasar(o.x > T.X ? 0 : 1, 18); say('kapaliSerit'); } else { T.v *= 0.4; say('engel'); } for (const p of players.values()) if (!p.seat) for (let i = 2; i < 21; i += 3) p.Q[i] -= 0.1; }
   if (HARITA) dagTaslari(oz, auto);
   if (!HARITA) for (const b of BUMP) if (oz < b && T.Z >= b && Math.abs(T.X - cx(b)) < 7) {
@@ -640,4 +682,4 @@ export function simStep(dt) { stepAir(dt);
 }
 function rekorKaydet() { try { localStorage.setItem('kk-rekor', oyun.rekor); } catch (e) {} }
 export const r2 = (v) => Math.round(v * 100) / 100;
-export const snap = () => ({ t: 's', T: { tt: T.tt && T.tt.on ? [Math.floor(T.tt.kalp), T.tt.esik, T.tt.akis.map((a) => a.slice(0, 3)), T.tt.gul, T.tt.sez, T.tt.bela, Math.ceil(T.tt.belaT)] : 0, lv: T.state === 'lobby' ? oyun.lv : T.lv, ac: oyun.acik, hd: T.hedef, gr: T.geri ? 1 : 0, tk: T.ol.erzak ? Math.round(T.tok) : -1, ez: [T.erzak.muz, T.erzak.portakal, T.erzak.et], iz2: T.izg.map((s) => Math.round(s.t)), dr: T.durT > 0 && T.state === 'run' ? Math.ceil(DUR_SURE - T.durT) : 0, dk: DOK.on ? 1 : 0, tks: T.tesisKasa, iz: T.izgara > 0 ? 1 : 0, pm: T.pompaT > 0 ? 1 : 0, hr: HARITA, du: T.dus ? [r2(T.dus.y), r2(T.dus.r)] : 0, kl: r2(T.kolT || 0), kk: KENAR.map((k) => (k.kirik ? 1 : 0)).join(''), sn: T.sonsuz ? 1 : 0, tp: Math.round(toplam()), rk: oyun.rekor, yr: T.yeniRekor ? 1 : 0, yz: T.yildiz, eg: T.egitim, X: T.X, Z: T.Z, th: T.th, v: T.v, st: T.steer, f: T.fuel, fl: T.flat, rp: T.rep, dm: T.dmg.map(Math.ceil), ph: Math.round(T.phi * 1000) / 1000, ht: Math.round(T.heat), sl: T.stall ? 1 : 0, rn: T.rain, wp: T.wipeT > 0 ? 1 : 0, ej: T.ej, s: T.state, cd: Math.ceil(T.cd || 0), m: T.msgT > 0 ? T.msg : '', g: T.gas, b: T.br, why: T.why, sg: T.sig, oh: OBS.map((o, i) => (o.hit ? i : -1)).filter((i) => i >= 0), en: T.engel.map((e) => [r2(e.x), r2(e.z), e.nick, e.hit ? 1 : 0]) }, k: [TKS.st, TKS.x, TKS.z, TKS.valve > 0 ? 1 : 0, TKS.vp], n: [NZ.p[0], NZ.p[1], NZ.p[2], NZ.dock ? 1 : 0], a: [r2(AH.p[0]), r2(AH.p[1]), r2(AH.p[2]), AH.holder ? 1 : 0], d: [r2(DH.p[0]), r2(DH.p[1]), r2(DH.p[2]), DH.holder ? 1 : 0], q: [PC.st, r2(PC.x), r2(PC.z), Math.max(0, Math.ceil(PC.hp)), PC.slip > 0 ? 1 : 0, PC.used.slice(), T.oilCd > 0 ? Math.ceil(T.oilCd) : 0, r2(PC.darbe || 0)], ol: OIL, cr: CR.map((c) => (c.lost ? 0 : [r2(c.x), r2(c.z), r2(c.lift || 0)])), fr: FIRE.on ? [FIRE.x, FIRE.z, Math.ceil(FIRE.hp)] : 0, x: [r2(EX.p[0]), r2(EX.p[1]), r2(EX.p[2]), EX.holder ? 1 : 0], p: [...players.values()].map((p) => ({ pu: Math.round(p.puan || 0), ...(T.state === 'over' || T.state === 'win' ? { ist: { ...p.ist, surus: Math.round(p.sure.surus), yolcu: Math.round(p.sure.yolcu), temiz: Math.round(p.sure.enTemiz) } } : {}), bt: p.bot ? 1 : 0, ...(p.yd ? { yd: 1, is: p.is || '', gs: Math.ceil(p.gorevT || 0) } : {}), id: p.id, n: p.name, c: p.ci, s: p.seat, st: p.seat ? Math.max(0, Math.ceil(SEAT_T - p.seatT)) : 0, y: r2(p.yaw), d: p.dead > 0 ? 1 : 0, h: (p.pin[0] ? 1 : 0) | (p.pin[1] ? 2 : 0), th: p.tahta ? 1 : 0, cn: Math.round(p.can ?? 100), kz: p.kasa ? 1 : 0, sz: p.sez || 0, ed: p.elde || '', ig: 0, ck: r2((p.cakT || 0) / 2.2), P: Array.from(p.P, r2) })) });
+export const snap = () => ({ t: 's', T: { tt: T.tt && T.tt.on ? [Math.floor(T.tt.kalp), T.tt.esik, T.tt.akis.map((a) => a.slice(0, 3)), T.tt.gul, T.tt.sez, T.tt.bela, Math.ceil(T.tt.belaT)] : 0, lv: T.state === 'lobby' ? oyun.lv : T.lv, ac: oyun.acik, hd: T.hedef, gr: T.geri ? 1 : 0, tk: T.ol.erzak ? Math.round(T.tok) : -1, ez: [T.erzak.muz, T.erzak.portakal, T.erzak.et], iz2: T.izg.map((s) => Math.round(s.t)), dr: T.durT > 0 && T.state === 'run' ? Math.ceil(DUR_SURE - T.durT) : 0, dk: DOK.on ? 1 : 0, tks: T.tesisKasa, iz: T.izgara > 0 ? 1 : 0, pm: T.pompaT > 0 ? 1 : 0, hr: HARITA, du: T.dus ? [r2(T.dus.y), r2(T.dus.r)] : 0, kl: r2(T.kolT || 0), kk: KENAR.map((k) => (k.kirik ? 1 : 0)).join(''), sn: T.sonsuz ? 1 : 0, tp: Math.round(toplam()), rk: oyun.rekor, yr: T.yeniRekor ? 1 : 0, yz: T.yildiz, eg: T.egitim, X: T.X, Z: T.Z, th: T.th, v: T.v, st: T.steer, f: T.fuel, fl: T.flat, rp: T.rep, dm: T.dmg.map(Math.ceil), ph: Math.round(T.phi * 1000) / 1000, ht: Math.round(T.heat), sl: T.stall ? 1 : 0, rn: T.rain, wp: T.wipeT > 0 ? 1 : 0, ej: T.ej, s: T.state, cd: Math.ceil(T.cd || 0), m: T.msgT > 0 ? T.msg : '', g: T.gas, b: T.br, why: T.why, sg: T.sig, oh: OBS.map((o, i) => (o.hit ? i : -1)).filter((i) => i >= 0), sa: T.salA.map(r2), en: T.engel.map((e) => [r2(e.x), r2(e.z), e.nick, e.hit ? 1 : 0]) }, k: [TKS.st, TKS.x, TKS.z, TKS.valve > 0 ? 1 : 0, TKS.vp], n: [NZ.p[0], NZ.p[1], NZ.p[2], NZ.dock ? 1 : 0], a: [r2(AH.p[0]), r2(AH.p[1]), r2(AH.p[2]), AH.holder ? 1 : 0], d: [r2(DH.p[0]), r2(DH.p[1]), r2(DH.p[2]), DH.holder ? 1 : 0], q: [PC.st, r2(PC.x), r2(PC.z), Math.max(0, Math.ceil(PC.hp)), PC.slip > 0 ? 1 : 0, PC.used.slice(), T.oilCd > 0 ? Math.ceil(T.oilCd) : 0, r2(PC.darbe || 0)], ol: OIL, cr: CR.map((c) => (c.lost ? 0 : [r2(c.x), r2(c.z), r2(c.lift || 0)])), fr: FIRE.on ? [FIRE.x, FIRE.z, Math.ceil(FIRE.hp)] : 0, x: [r2(EX.p[0]), r2(EX.p[1]), r2(EX.p[2]), EX.holder ? 1 : 0], p: [...players.values()].map((p) => ({ pu: Math.round(p.puan || 0), ...(T.state === 'over' || T.state === 'win' ? { ist: { ...p.ist, surus: Math.round(p.sure.surus), yolcu: Math.round(p.sure.yolcu), temiz: Math.round(p.sure.enTemiz) } } : {}), bt: p.bot ? 1 : 0, ...(p.yd ? { yd: 1, is: p.is || '', gs: Math.ceil(p.gorevT || 0), cs: p.cins || '' } : {}), id: p.id, n: p.name, c: p.ci, s: p.seat, st: p.seat ? Math.max(0, Math.ceil(SEAT_T - p.seatT)) : 0, y: r2(p.yaw), d: p.dead > 0 ? 1 : 0, h: (p.pin[0] ? 1 : 0) | (p.pin[1] ? 2 : 0), th: p.tahta ? 1 : 0, cn: Math.round(p.can ?? 100), kz: p.kasa ? 1 : 0, sz: p.sez || 0, sl: p.sal || 0, ed: p.elde || '', ig: 0, ck: r2((p.cakT || 0) / CAK_SURE), ...(p.cakK ? { ke: KENAR.indexOf(p.cakK) } : {}), P: Array.from(p.P, r2) })) });
