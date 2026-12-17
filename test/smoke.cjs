@@ -57,6 +57,7 @@ const PORT = 8791, OUT = path.join(__dirname, 'out'); fs.mkdirSync(OUT, { recurs
     ok('rekor geçilince YENİ REKOR yazar', await olana(() => G.T.yeniRekor && document.getElementById('km').classList.contains('yeni'), 45000), await ev(() => 'v=' + G.T.v.toFixed(1) + ' tp=' + G.V.T.tp + ' rk=' + G.oyun.rekor + ' s=' + G.T.state + ' sn=' + G.T.sonsuz));
     ok('yayında kalp ve hediye listesi görünür', await olana(() => getComputedStyle(document.getElementById('kalpDoldur')).display !== 'none' && document.querySelectorAll('#hediyeler .sat').length > 4));
     await sabit(); await ev(() => G.seyirci.yorum('Yardimsever', 'yardım edin')); ok('yorumla yardımcı gelir', await olana(() => G.seyirci.yardimcilar().some((h) => h.name === 'Yardimsever')));
+    await ev(() => G.seyirci.yorum('Buyukharf', 'YARDİMMM!!')); ok('büyük harfli, uzatılmış "YARDİMMM" da çalışır', await olana(() => G.seyirci.yardimcilar().some((h) => h.name === 'Buyukharf')));
     ok('yardımcı kasada en çok 30 sn kalır', await ev(() => G.seyirci.yardimcilar().every((h) => h.gorevT <= 30)));
     await ev(() => { G.T.tt.belaT = 0; G.T.engel = []; G.seyirci.yorum('Engelci', 'yola engel koy'); }); ok('yorumla yola engel konur', await ev(() => G.T.engel.length === 1 && G.T.engel[0].nick === 'Engelci'));
     ok('kamyon engele çarpar', await olana(() => G.T.engel.some((e) => e.hit))); await sabit();
