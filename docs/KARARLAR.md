@@ -197,6 +197,11 @@ Neden: oyun telefonda dikey izleniyor; çok yazı ve uzak kamera seyircinin ne o
 - Yağmur sesi tiz cızırtıydı: boğuk ve dörtte bir seviyeye indi.
 - Hediye listesi yarı boy; km/rekor sol üstte iki satır.
 
+### 2026-12-17 — Kadın karakter (Blender'da koddan)
+- Sahibinin seçimi: Meshy yerine Blender'da asistan modelledi. `tools/kadin_govde.py` parçaları (elips/kapsül) kurar, renkleri ve yumuşak gölgeyi dokuya pişirir, motorcuyla aynı iskeleti kurar; ağırlıklar parçadan verilir. Kot mavi ve tişört beyaz: oyuncu/seyirci boyaması aynen çalışır.
+- Sahibinin isteğiyle iri göğüs ve V yaka; göğüsler iki kemikle yaylı zıplar (kalçanın dünyadaki dikey ivmesinden; en çok 0,3 rad). Tarz çizgi film oyuncağı, açık saçık değil (TikTok kuralları).
+- Seyirci yardımcılarının yarısı kadın: adın özetinden seçilir, aynı seyirci hep aynı gövdeyle gelir. Haydut, barmen ve oyuncular motorcu.
+
 ## Açık kararlar
 - **İsim:** "Road Hogs" kalıcı mı; marka/Steam araması sahibinde.
 - **Fiyat ve çıkış biçimi:** erken erişim mi, tam sürüm mü.
