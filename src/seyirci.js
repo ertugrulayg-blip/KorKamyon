@@ -6,8 +6,8 @@
 // Hediyeler ekranda anlatılmaz ama işler: gönderenin adı bir yardımcıya yazılır, güller benzin, bela/kurtarış hediyeleri.
 // Bağlantı (TikTok, TikFinity, deneme düğmeleri) tiktok.js'te; buradaki işlevler olayları oyuna uygular.
 import { ARKA, KENAR, WHEEL, clamp, rnd } from './world.js';
-import { HARITA, SAL, SEZ } from './world.js';
-import { salBin, salBos, salIn, engelKoy, haydutGetir, yanginCikar, sezKalk, sezUzan, AH, AIR, BOT, PC, DEPO, DH, DRL, EX, EXT, FIRE, RAD, SPOT, T, TAHTA, fromCab, mkPlayer, place, players, say, tX, tZ } from './sim.js';
+import { HARITA, SAL, SEZ, TRAMP } from './world.js';
+import { soforBin, trBin, trIn, unseat, salBin, salBos, salIn, engelKoy, haydutGetir, yanginCikar, sezKalk, sezUzan, AH, AIR, BOT, PC, DEPO, DH, DRL, EX, EXT, FIRE, RAD, SPOT, T, TAHTA, fromCab, mkPlayer, place, players, say, tX, tZ } from './sim.js';
 
 // ---------- ayarlar (oynayıp ayarlanacak) ----------
 export const KALP_ESIK = 100; // bu kadar kalpte bir "kalp gücü" (en acil belayı bitirir)
@@ -26,6 +26,8 @@ export const OZEL = [
   { is: 'polis', ad: ['doughnut', 'donut'], id: 5879, ikon: '🍩' }, // polisi peşe takar
   { is: 'haydut', ad: ['gg'], id: 6064, ikon: '🤝' }, // haydut gönderir (haydutun başında gönderenin adı)
   { is: 'kurtar', ad: ['finger heart', 'parmak kalp'], id: 5487, ikon: '🫰' }, // polis, haydut ve yangın birden gider
+  { is: 'tramplen', ad: ['perfume', 'parfüm'], ikon: '🧴' }, // gönderenin yardımcısı tramplende zıplar, takla atar (BINEK)
+  { is: 'sofor', ad: ['sunglasses', 'güneş gözlüğü'], ikon: '🕶️' }, // gönderenin yardımcısı şoför koltuğuna geçer, kamyon hızlanır (BINEK)
 ];
 const kucuk = (s) => String(s || '').trim().toLocaleLowerCase('tr').replace(/ı/g, 'i'); // Türkçe küçük harf, ama İngilizce 'I' → 'i' ("Ice" → "ice")
 const ozelMi = (o) => OZEL.find((x) => +o.id === x.id || x.ad.map(kucuk).includes(kucuk(o.ad)));
@@ -100,7 +102,8 @@ function ozelHediye(is, nick) {
   } else if (is === 'haydut') {
     if (BOT) return say('ttTrolBos', nick);
     haydutGetir(); if (BOT) { BOT.name = nick; T.tt.bela[2] = nick; } say('ttTrolHaydut', nick);
-  } else if (is === 'kurtar') {
+  } else if (BINEK[is]) binekHediye(is, nick);
+  else if (is === 'kurtar') {
     if (polisVar()) polisKov();
     if (haydutVar()) haydutKov();
     if (FIRE.on) yanginBitir();
@@ -254,7 +257,7 @@ function superYardim(nick) {
 function gorevVer(nick, sure, soyle = true) {
   if (!kapasite()) { bekleyen.push([nick, sure]); return; }
   const Y = yardimcilar();
-  const h = Y.find((q) => q.name === nick) || bosYardimci() || Y.filter((q) => !sezde || q !== sezde.h).sort((a, b) => a.gorevT - b.gorevT)[0] || Y[0];
+  const h = Y.find((q) => q.name === nick) || bosYardimci() || Y.filter((q) => (!sezde || q !== sezde.h) && !q.binek).sort((a, b) => a.gorevT - b.gorevT)[0] || Y[0];
   if (!h) { bekleyen.push([nick, sure]); return; }
   if (sezde && sezde.h === h) sezBitir(false); // şezlongdaki yardımcı hediyeyle işe döner
   const ek = h.name === nick ? h.gorevT : 0;
@@ -277,6 +280,7 @@ function cikar(h) {
 // ---------- her adım (main.js, simStep'ten sonra) ----------
 export function stepSeyirci(dt) {
   const tt = T.tt;
+  if (T.state === 'lobby' && Object.values(BINEK).some((B) => B.ak || B.sira.length)) binekSifirla(); // yeni oyunda tramplen ve şoför sırası boş
   if (T.state === 'lobby' && (sezde || sezSira.length)) { sezSira.length = 0; sezde = null; tt.sez = 0; } // yeni oyunda şezlong sırası boş
   for (const a of tt.akis) a[3] -= dt;
   if (tt.belaT > 0) tt.belaT = Math.max(0, tt.belaT - dt);
@@ -295,6 +299,7 @@ export function stepSeyirci(dt) {
   if (T.state !== 'run') { for (const h of Y) h.inp = {}; return; }
   while (bekleyen.length && Y.length < ust) { const [n, s] = bekleyen.shift(); gorevVer(n, s); Y = yardimcilar(); }
   sezAdim(dt, Y);
+  binekAdim(dt);
   const alinan = new Map(); // bu adımda yardımcıların üstlendiği aletler ve işler (kaç kişi)
   for (const h of Y) yonet(h, dt, alinan);
 }
@@ -319,6 +324,7 @@ function yonet(h, dt, alinan) {
   const I = {};
   h.can = 100; // yardımcılar bayılmaz
   if (sezde && sezde.h === h) { sezYonet(h, I, dt); h.inp = I; return; }
+  if (h.binek) { if (binekYonet(h, I, dt)) { h.inp = I; return; } }
   if (h.polisAv) { if (polisAdim(h, I, dt)) { h.inp = I; return; } }
   if (h.sal || h.salHedef != null) { if (salYonet(h, I, dt)) { h.inp = I; return; } }
   if (h.gorevT > 0) { h.gorevT -= dt; if (h.gorevT <= 0) { h.gorevT = 0; say('ttGorevBitti', h.name); h.name = ''; } }
@@ -413,6 +419,58 @@ function polisAdim(h, I, dt) {
 // Yorumda "salıncak" yazan seyircinin yardımcısı boş salıncağa koşar, biner, SAL_SURE sn sallanır.
 // İşi olmayan yardımcı da canı sıkılınca boş salıncağa biner; iş çıkınca (yangın, lastik, polis…) atlayıp işe koşar.
 const salAlinmis = (i) => !salBos(i) || yardimcilar().some((q) => q.salHedef === i);
+// ---------- hediyeyle binilen şeyler: tramplen, şoför koltuğu ----------
+// Hediye atanın yardımcısı sırası gelince biner, sure sn kalır (aynı seyirci yine atarsa uzar, en çok SURE_UST).
+// Sırada en çok BINEK_SIRA kişi bekler. Tramplen yalnız biri varken (ya da sıra varken) görünür.
+const BINEK_SIRA = 10;
+const gercekSofor = () => [...players.values()].some((p) => p.seat === 1 && !p.yd);
+const BINEK = {
+  tramplen: { sure: 20, sira: [], ak: null, soz: 'ttTramplen', hedef: () => [TRAMP.x + TRAMP.r + 0.2, TRAMP.z], uygun: () => true, bin: trBin, in: trIn, binik: (h) => !!h.tr },
+  sofor: { sure: 20, sira: [], ak: null, soz: 'ttSofor', hedef: null /* koltuğa atlar */, uygun: () => !gercekSofor(), bin: soforBin, in: unseat, binik: (h) => h.seat === 1 },
+};
+function binekHediye(ad, nick) {
+  const B = BINEK[ad];
+  if (B.ak && B.ak.nick === nick) { B.ak.t = Math.min(SURE_UST, B.ak.t + B.sure); return; }
+  if (B.sira.includes(nick) || B.sira.length >= BINEK_SIRA) return;
+  B.sira.push(nick);
+}
+function binekBitir(B, in_ = true) {
+  const h = B.ak.h; B.ak = null; h.binek = '';
+  if (in_ && players.has(h.id) && B.binik(h)) B.in(h);
+}
+export function binekSifirla() { for (const B of Object.values(BINEK)) { if (B.ak) binekBitir(B); B.sira.length = 0; } T.tramp = 0; }
+function binekAdim(dt) {
+  for (const ad in BINEK) {
+    const B = BINEK[ad];
+    if (T.state !== 'run') { if (B.ak) binekBitir(B); B.sira.length = 0; continue; }
+    if (B.ak) {
+      const h = B.ak.h;
+      if (!players.has(h.id) || h.dead > 0) binekBitir(B, false);
+      else if (B.ak.bindi && !B.binik(h)) binekBitir(B, false); // düştü, fırladı
+      else if (B.ak.bindi && (B.ak.t -= dt) <= 0) binekBitir(B);
+      else if (!B.ak.bindi && (B.ak.yol += dt) > 12) binekBitir(B); // varamadı
+    }
+    if (!B.ak && B.sira.length && B.uygun()) {
+      const nick = B.sira.shift();
+      gorevVer(nick, B.sure + 6, false);
+      const h = yardimcilar().find((q) => q.name === nick);
+      if (h) { for (const b of Object.values(BINEK)) if (b.ak && b.ak.h === h) binekBitir(b); B.ak = { h, nick, t: B.sure, yol: 0, bindi: false }; h.binek = ad; say(B.soz, nick); }
+    }
+  }
+  T.tramp = BINEK.tramplen.ak || BINEK.tramplen.sira.length ? 1 : 0;
+}
+// true: bu adımı binek yönetti
+function binekYonet(h, I, dt) {
+  const B = BINEK[h.binek];
+  if (!B || !B.ak || B.ak.h !== h) { h.binek = ''; return false; }
+  h.gorevT = Math.max(h.gorevT, B.ak.t + 3); h.bosT = 0; h.is = '';
+  if (B.ak.bindi) return true; // zıplıyor / sürüyor (pozu sim.js verir)
+  if (h.sal) salIn(h);
+  h.salHedef = null;
+  if (B.hedef) { const [x, z] = B.hedef(); if (yuru(h, I, x, z, 0.3, dt, 'binek') > 0.6) return true; }
+  B.bin(h); B.ak.bindi = true;
+  return true;
+}
 function salYorum(nick) {
   let i = SAL.findIndex((s, j) => !salAlinmis(j));
   if (i < 0) { // ikisi de dolu: canı sıkıldığı için binmiş bir yardımcı yerini yorum yazana bırakır

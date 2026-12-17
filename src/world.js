@@ -87,6 +87,8 @@ export const HZ = 1;
 // yon: ayakların baktığı yön (+1 kabine, -1 arkaya).
 // Salıncak: kasanın iki yanında korkuluğa dikili direkten dışarı uzanan kola iple asılı oturak (2026-12-17).
 // x: oturağın ortası (kasanın dışında), ust: ipin bağlandığı yükseklik, ip: ip boyu. Kamyonun gidiş yönünde (z) sallanır.
+// Tramplen: yalnız hediyeyle (seyirci.js BINEK) kasanın arka ortasında açılır. y: minderin yüksekliği, r: yarıçap.
+export const TRAMP = { x: 0, z: -5.4, y: 1.62, r: 0.72 };
 export const SAL = [[1, -2.3], [-1, -4.6]].map(([s, z]) => ({ s, x: s * 2.05, z, ust: 3.0, ip: 1.2 }));
 export const SEZ = [[1.08, -4.45, -1]].map(([x, z, yon]) => ({ x, z, yon, boy: 1.15, gen: 0.5, b: box(x - 0.25, x + 0.25, 1.3, 1.58, z - 0.575, z + 0.575, 'sezlong', 0xf2efe6) }));
 export const DOK = box(-4.7, -1.5, 0.5, 1.3, -5.2, -1.2, 'dok', 0x8a6a3a); DOK.on = false;

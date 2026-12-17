@@ -211,6 +211,11 @@ Neden: oyun telefonda dikey izleniyor; çok yazı ve uzak kamera seyircinin ne o
 - Seyirci yorumda "erkek" / "kadın" (kız, adam, male, female…) yazarak yardımcısının gövdesini seçer; seçmeyenin gövdesi adına göre. Seçim oyun boyunca akılda kalır (en çok 500 kişi).
 - Tahta çakma görünür oldu: çakan yüzünü kenara döner, sol el tahtayı kenara bastırır, sağ eldeki levye 6 kez iner (her vuruşta tak sesi, tahtada bir çivi başı belirir). Tahta, karakter yeniden kurulunca ortada kalıyordu: düzeltildi.
 
+### 2026-12-17 — Hediyeyle tramplen ve şoför koltuğu
+- Sahibinin seçimi: salıncak gibi ama yalnız hediyeyle. Parfüm (Perfume) atanın yardımcısı kasanın arka ortasında açılan tramplende 20 sn zıplar, her üçüncü zıplayışta ters takla atar. Tramplen yalnız binen ya da sıra varken görünür.
+- Sahibinin fikri: Güneş Gözlüğü (Sunglasses) atanın yardımcısı şoför koltuğuna geçer, 20 sn kamyon kendi gitmeyi sürdürür ama daha hızlı (8 → 14 m/s). Gerçek oyuncu sürüyorsa sırada bekler.
+- İkisinde de aynı seyirci yine atarsa süre uzar (en çok 30 sn), başkaları sıraya girer (en çok 10). Hediye adları `OZEL` tablosunda; başka hediye istenirse yalnız orası değişir.
+
 ## Açık kararlar
 - **İsim:** "Road Hogs" kalıcı mı; marka/Steam araması sahibinde.
 - **Fiyat ve çıkış biçimi:** erken erişim mi, tam sürüm mü.
