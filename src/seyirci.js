@@ -134,7 +134,11 @@ function polisKov() { PC.st = 3; T.autoT = Math.max(T.autoT, 12); }
 // "şezlong": yazanın adı boştaki bir yardımcıya yazılır, yardımcı şezlonga uzanır (SEZ_SURE sn). Şezlong doluysa sıraya girer.
 // "yak" / "polis" / "haydut": yazanın adıyla bela çıkar. Herkes bela çıkarmasın diye iki bela arasında BELA_ARA sn beklenir;
 // bela zaten varsa ya da beklerken yazılanlar sessizce geçilir (sohbet mesajla dolmasın).
-const kelimeler = (s) => kucuk(s).split(/[^a-zçğöşüâî0-9]+/).filter(Boolean); // ı → i: "yangın" de "yangin" olur
+// Yorum kelimeleri: küçük harf (ı → i: "YARDIM", "Yardım", "yardim" hepsi "yardim"), noktalı İ'nin ayrı yazılan noktası
+// atılır, uzatılmış harfler teke iner ("yardımmm", "yaaardım" → "yardim"). Anahtar kelimeler de aynı biçimde karşılaştırılır.
+const tekle = (w) => w.replace(/(.)\1+/g, '$1');
+const kelimeler = (s) => kucuk(s).replace(/\u0307/g, '').split(/[^a-zçğöşüâî0-9]+/).filter(Boolean).map(tekle);
+const varMi = (k, liste) => k.some((w) => liste.some((l) => tekle(l) === w));
 const SEZ_KELIME = ['şezlong', 'sezlong', 'şezlon', 'sezlon', 'chair', 'sunbed'];
 const BELA_KELIME = { // kucuk() biçiminde: ı → i
   yangin: ['yak', 'yangin', 'ateş', 'ates', 'fire', 'burn'],
@@ -152,13 +156,13 @@ export function yorum(nick, metin) {
   yayinKipi(true); nick = temizAd(nick);
   const k = kelimeler(metin);
   if (T.state !== 'run') return;
-  if (k.some((w) => SEZ_KELIME.includes(w))) {
+  if (varMi(k, SEZ_KELIME)) {
     if ((sezde && sezde.nick === nick) || sezSira.includes(nick) || sezSira.length >= SEZ_SIRA) return;
     sezSira.push(nick); if (sezde || sezSira.length > 1) say('ttSezSira', nick + '|' + sezSira.length);
     return;
   }
-  if (k.some((w) => YARDIM_KELIME.includes(w))) { yorumYardim(nick); return; }
-  const is = Object.keys(BELA_KELIME).find((b) => k.some((w) => BELA_KELIME[b].includes(w)));
+  if (varMi(k, YARDIM_KELIME) || k.some((w) => w.startsWith('yardim'))) { yorumYardim(nick); return; } // "yardımcı", "yardımaa" da
+  const is = Object.keys(BELA_KELIME).find((b) => varMi(k, BELA_KELIME[b]));
   if (!is || T.tt.belaT > 0 || T.cd > 0 || !belaOlur(is)) return;
   if (is === 'engel') { if (engelKoy(nick)) { T.tt.belaT = BELA_ARA; say('ttEngel', nick); } return; }
   ozelHediye(is, nick); T.tt.belaT = BELA_ARA;
