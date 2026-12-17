@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { KENNEY, loadModel, scatter, spawn } from './models.js';
 import { ui } from './state.js';
-import { SAL, SEZ, DIREKSIYON, DIR_EGIM, BOX, BUMP, CEP, cepGen, DAG, DKAYA, DKOY, DOK, DTAS, KENAR, TESIS, HZ, INLET, LEN, OBS, PER, POLZ, TK, WHEEL, Z0, clamp, cx, dagSag, dagSol, karK, kesit, kopyaZ, koyK, srnd, yH } from './world.js';
+import { TRAMP, SAL, SEZ, DIREKSIYON, DIR_EGIM, BOX, BUMP, CEP, cepGen, DAG, DKAYA, DKOY, DOK, DTAS, KENAR, TESIS, HZ, INLET, LEN, OBS, PER, POLZ, TK, WHEEL, Z0, clamp, cx, dagSag, dagSol, karK, kesit, kopyaZ, koyK, srnd, yH } from './world.js';
 import { AIR, BARBEKU, BARR, CR, DEPO, DRL, EXT, KOL, KOL_BOY, POMPA, POMPA_SAP, RAD, SPOT, TAHTA, TEZGAH } from './sim.js';
 
 // ---------- görüntü ----------
@@ -184,6 +184,16 @@ export const salMesh = SAL.map((s) => {
   add(ip, BG, ahsap, 0, -s.ip - 0.02, 0, 0.6, 0.05, 0.3); // oturak
   return ip;
 });
+// Tramplen (yalnız hediyeyle görünür): mavi çerçeve, kısa ayaklar, yaylar, siyah minder. hud.js açar ve minderi çökertir.
+export const trampMesh = (() => {
+  const g = new THREE.Group(); g.position.set(TRAMP.x, 1.3, TRAMP.z); g.visible = false; truck.add(g);
+  const r = TRAMP.r, h = TRAMP.y - 1.3, mavi = M(0x2f7de1), demir = M(0x9aa3ad);
+  const cerceve = new THREE.Mesh(new THREE.TorusGeometry(r, 0.045, 8, 28), mavi); cerceve.rotation.x = Math.PI / 2; cerceve.position.y = h; cerceve.castShadow = true; g.add(cerceve);
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; add(g, CG, demir, Math.cos(a) * r, h / 2, Math.sin(a) * r, 0.035, h, 0.035); } // ayaklar
+  const yay = []; for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, m = add(g, CG, demir, Math.cos(a) * (r - 0.07), h, Math.sin(a) * (r - 0.07), 0.012, 0.14, 0.012); m.rotation.set(0, -a, Math.PI / 2); yay.push(m); }
+  const minder = add(g, CG, M(0x1d1d22), 0, h, 0, r - 0.12, 0.02, r - 0.12);
+  return { g, minder, h };
+})();
 export const engelMesh = [0, 1, 2].map((i) => {
   const g = new THREE.Group(); g.visible = false; world.add(g);
   const yedek = new THREE.Group(); g.add(yedek); // model gelmezse kırmızı-beyaz bariyer
