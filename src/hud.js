@@ -10,7 +10,7 @@ import { BACA } from './detail.js';
 import { makeRig, poseRig } from './rig.js';
 import { drawBar, limbV, playerMesh, pm, qY } from './bar.js';
 import { sfx, sm } from './audio.js';
-import { TOUCH, cnt, hostStart, joy, key, tb } from './input.js';
+import { TOUCH, ZOOM_BEKLE, cnt, hostStart, joy, key, tb } from './input.js';
 
 export let rainK = 0; export let hose = null;
 const RK = new THREE.Vector3(); // iskeletin çizilen kalça noktası
@@ -151,7 +151,15 @@ function kovKamera(qz, dt) {
   const y = Math.min(1, dt * 1.2); kovK += (k - kovK) * y; kovZ += (z - kovZ) * y;
   v2.set(KOV_HEDEF[0], KOV_HEDEF[1], kovZ); v1.set(0, KOV_HEDEF[1] + KOV_FARK[1] * kovK, kovZ + KOV_FARK[2] * kovK);
 }
-function orbit() { if (!ui.orbY && !ui.orbP) return; v1.sub(v2); const u = Math.hypot(v1.x, v1.z), el = Math.max(0.12, Math.min(1.35, Math.atan2(v1.y, u) + ui.orbP)), R = v1.length(); v1.set(0, Math.sin(el) * R, -Math.cos(el) * R).applyAxisAngle(UP, ui.orbY).add(v2); }
+function orbit() { const z = ui.kamZoom || 1; if (!ui.orbY && !ui.orbP && z === 1) return; v1.sub(v2); const u = Math.hypot(v1.x, v1.z), el = Math.max(0.12, Math.min(1.35, Math.atan2(v1.y, u) + ui.orbP)), R = v1.length() * z; v1.set(0, Math.sin(el) * R, -Math.cos(el) * R).applyAxisAngle(UP, ui.orbY).add(v2); }
+// Fare bırakılınca uzak kamera normal yerine döner: dönüş en kısa yoldan, yakınlaştırma son tekerlekten ZOOM_BEKLE ms sonra.
+function kamDon(dt) {
+  if (ui.kamSur) return;
+  const k = 1 - Math.exp(-dt * 3.5);
+  ui.orbY = Math.atan2(Math.sin(ui.orbY), Math.cos(ui.orbY)); ui.orbY -= ui.orbY * k; ui.orbP -= ui.orbP * k;
+  if (Math.abs(ui.orbY) < 1e-3) ui.orbY = 0; if (Math.abs(ui.orbP) < 1e-3) ui.orbP = 0;
+  if (performance.now() - ui.kamTeker > ZOOM_BEKLE) { ui.kamZoom += (1 - ui.kamZoom) * k; if (Math.abs(ui.kamZoom - 1) < 1e-3) ui.kamZoom = 1; }
+}
 const DUS = { z: 0, p: new THREE.Vector3() }, EV = new THREE.Vector3(), EY = { tut: 0 }, GOZ = { p: new THREE.Vector3(), hedef: new THREE.Vector3(), ilk: true };
 // Yangın tüpü: tutan kişi yangının yanındayken tüpün ağzından yangına doğru köpük fışkırır
 const KOPUK = Array.from({ length: 48 }, () => { const m = add(scene, SG, new THREE.MeshBasicMaterial({ color: 0xf2f6ff, transparent: true, depthWrite: false }), 0, -9, 0, 0.06); m.visible = false; m.userData = { t: 1, v: new THREE.Vector3() }; return m; });
@@ -416,7 +424,8 @@ export function draw(V, dt) {
   if (!fp) GOZ.ilk = true;
   { const k = !t.du && (kS === 1 || kS === 2) && t.s === 'run' && ui.camMode < 0; if (k && !ui.koltukAktif) ui.sBakis = ui.sEgim = 0; ui.koltukAktif = k; } // koltuğa oturunca baş öne döner
   if (!t.du) DUS.z = 0;
-  if (!fp && !ui.koltukAktif && document.pointerLockElement) document.exitPointerLock();
+  if (!fp && !ui.koltukAktif && !ui.kamSur && document.pointerLockElement) document.exitPointerLock();
+  if (!fp && !ui.koltukAktif) kamDon(dt);
   if (t.du) { // uçurumdan düşüş: kamera yol kenarında sabit kalır, düşen kamyonu izler
     if (!DUS.z) { DUS.z = cT.Z; DUS.p.set(cx(cT.Z) - 15, yH(cT.Z) - 3, cT.Z - 12); } // vadinin üstünde, boşlukta: yamaç ve düşen kamyon birlikte görünür
     pivot.updateMatrixWorld(true); v1.copy(DUS.p); world.localToWorld(v1); v2.set(0, 0.5, -1.5);

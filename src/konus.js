@@ -48,9 +48,37 @@ export function soyle(metin, zorla = false) {
 }
 export function sustur() { if (konusVar()) speechSynthesis.cancel(); sirada = 0; }
 
+// Sıradan olaylar okunmaz (2026-12-18, sahibinin isteği): yardımcının gelişi, görevini bitirip gidişi, şezlong sırası.
+// Seyircinin yaptıkları (hediye, takip, paylaşım, bela, kurtarış) ve kalplerin etkisi okunur.
+const SUSKUN = new Set(['ttYardimci', 'ttGorevBitti', 'ttSezBitti', 'ttSezSira', 'ttPaylasimBos']);
+const ADSIZ = new Set(['ttRekor']); // ilk değeri seyirci adı olmayan mesajlar
+
+// ---------- okunacak ad ----------
+// Uzun ya da çok parçalı adlar kısaltılır: "Abdülaziz Ali" → "Abdül", "hard 012" → "hard", "SuperGamer_34" → "Super".
+// Küfürlü adlar hiç okunmaz, yerine "Biri" denir.
+const AD_UZUN = 8, AD_KISA = 5;
+const sade = (s) => String(s || '').toLocaleLowerCase('tr').replace(/[çğıöşüâî]/g, (c) => 'cgiosuai'['çğıöşüâî'.indexOf(c)]);
+const KUFUR_TAM = ['aq', 'amk', 'mk', 'mq', 'amq', 'aw', 'oc', 'sg', 'sik', 'pic', 'got', 'fck', 'sex', 'amc', 'anan']; // parça tam buysa
+const KUFUR_ICINDE = ['amina', 'aminak', 'amcik', 'amkc', 'siktir', 'sikerim', 'sikis', 'sikim', 'yarak', 'yarrak', 'orospu', 'orspu', 'pezevenk', 'kahpe', 'gavat', 'ibne', 'gotver', 'ananis', 'ananiz', 'fuck', 'bitch', 'shit', 'pussy', 'dick', 'porn', 'seks']; // adın içinde geçerse
+export function kufurlu(ad) {
+  const parcalar = sade(ad).split(/[^a-z]+/).filter(Boolean).map((w) => w.replace(/(.)\1+/g, '$1')); // "amkkk" → "amk"
+  const bitisik = parcalar.join('');
+  return parcalar.some((w) => KUFUR_TAM.includes(w)) || KUFUR_ICINDE.some((k) => bitisik.includes(k));
+}
+export function okunurAd(ad) {
+  const biri = DIL === 'tr' ? 'Biri' : 'Someone';
+  if (kufurlu(ad)) return biri;
+  const parca = String(ad || '').replace(/([a-zçğıöşü])([A-ZÇĞİÖŞÜ])/g, '$1 $2') // "SuperGamer" → "Super Gamer"
+    .split(/[^\p{L}]+/u).find((w) => w.length >= 2);
+  if (!parca) return biri;
+  return parca.length > AD_UZUN ? parca.slice(0, AD_KISA) : parca;
+}
+
 // Yayın kipindeyken seyirci mesajları (tt ile başlayan kodlar) kendiliğinden okunur. say() yalnız oda sahibinde çalışır.
 sayDinle.push((msg) => {
   if (!konusAyar.acik || !T.tt || !T.tt.on || !msg.startsWith('tt')) return;
-  soyle(mesaj(msg));
+  const [kod, ad, ...geri] = msg.split('|');
+  if (SUSKUN.has(kod)) return;
+  soyle(mesaj(ad === undefined || ADSIZ.has(kod) ? msg : [kod, okunurAd(ad), ...geri].join('|')));
 });
 if (konusVar()) speechSynthesis.getVoices(); // Chrome sesleri geç yükler: ilk çağrı listeyi doldurmaya başlar

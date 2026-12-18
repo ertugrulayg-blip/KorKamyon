@@ -47,7 +47,7 @@ export function kenarKir(sd, z) {
 const kirikMi = (s, z) => KENAR.some((k) => k.kirik && k.s === s && z > k.z0 - 0.2 && z < k.z1 + 0.2);
 // Kamyon hasarı: her darbe HASAR_CARPAN ile küçülür; yayın uzun sürsün diye kamyon eskisinden ~3 kat dayanıklı (2026-12-16).
 // Yayında seyirci çoğaldıkça hasar ve yakıt harcaması artar (T.zor, 1–2; seyirci.js izleyici() ayarlar).
-const HASAR_CARPAN = 0.35;
+const HASAR_CARPAN = 0.525; // 2026-12-18: 0,35'ten 1,5 katı (heyecan)
 export const zor = () => T.zor || 1;
 export const hasar = (w, n) => { T.dmg[w] += n * HASAR_CARPAN * zor(); };
 // ---------- tahta çakma ----------
@@ -657,7 +657,7 @@ export function stepTruck(dt) {
 // Seyirci yorumla ("engel") kamyonun önüne, gittiği şeride bir engel koyar (yan durmuş araba ve koniler, üstünde adı).
 // Kendi giden kamyon engelden kaçmaz: çarpınca sert yavaşlar, sarsılır. Şoför direksiyonla kaçabilir.
 export const ENGEL_ILERI = 60, ENGEL_EN = 3; // kamyonun kaç m önüne konur; yarı genişlik (m)
-const YAKIT_CARPAN = 0.5; // yakıt harcaması çarpanı (1 eski hız)
+const YAKIT_CARPAN = 0.75; // yakıt harcaması çarpanı (1 eski hız; 2026-12-18: 0,5'ten 1,5 katı)
 export function engelKoy(nick) {
   if (T.state !== 'run' || HARITA || T.engel.length >= 3) return false;
   const z = T.Z + ENGEL_ILERI, x = cx(z) + clamp(T.X - cx(T.Z), -5, 5); // kamyonun şu anki şeridinde
