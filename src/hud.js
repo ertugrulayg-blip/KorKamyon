@@ -45,6 +45,25 @@ function kmCiz(t) {
   el.children[0].textContent = '🛣 ' + km(t.tp || 0); el.children[1].textContent = alt;
   el.children[1].classList.toggle('kaldi', yakin); el.classList.toggle('yeni', !!t.yr);
 }
+// Yayıncının konuşma baloncuğu: oda sahibi seçer (seyirci.js balonAdim → snap tt[7] = [kod, param, sahip id]),
+// burada karakterin başının üstüne yerleşir. Karakter görünmüyorsa (koltukta iç kamera, ekran dışı) gizlenir.
+const balonV = new THREE.Vector3();
+function balonCiz(V) {
+  const el = $('balon'), b = V.T.s === 'run' && V.T.tt && V.T.tt[7], o = b && pm.get(b[2]);
+  let goster = false;
+  if (o && o.tag && o.tag.visible && o.g.visible) {
+    o.tag.getWorldPosition(balonV); balonV.y += 0.3; balonV.project(cam);
+    goster = balonV.z < 1 && Math.abs(balonV.x) < 1.1 && balonV.y < 1.2 && balonV.y > -1;
+    if (goster) {
+      const c = ren.domElement, x = (balonV.x + 1) / 2 * c.clientWidth, y = (1 - balonV.y) / 2 * c.clientHeight;
+      el.style.left = Math.round(Math.max(90, Math.min(c.clientWidth - 90, x))) + 'px'; el.style.top = Math.round(Math.max(60, y)) + 'px';
+      const ic = b[0] + '|' + b[1] + '|' + DIL;
+      if (el.dataset.ic !== ic) { el.dataset.ic = ic; const f = L(b[0], b[1]); el.textContent = f; el.classList.remove('on'); void el.offsetWidth; } // yeni yazı: yeniden belirir
+    }
+  }
+  if (!goster && el.dataset.ic && !b) el.dataset.ic = '';
+  el.classList.toggle('on', goster);
+}
 function ttCiz(V) {
   const yayin = !!V.T.tt && V.T.s === 'run';
   document.body.classList.toggle('yayin', yayin);
@@ -392,12 +411,12 @@ export function draw(V, dt) {
   if (ks > 0) { const a = new THREE.Vector3(kx, 2, kz + 1), b = nozzle.position, pts = []; const sag = Math.max(0.1, (7.5 - a.distanceTo(b)) * 0.18); for (let i = 0; i <= 6; i++) { const u = i / 6; pts.push(a.clone().lerp(b, u).add(new THREE.Vector3(0, -Math.sin(u * Math.PI) * sag, 0))); } hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, 0.06, 6), hoseMat); scene.add(hose); }
   const me = V.p.find((p) => p.id === net.myId), seen = new Set(), { yeni, oran } = durumAkisi(V);
   for (const p of V.p) {
-    seen.add(p.id); let o = pm.get(p.id); if (o && (o.c !== p.c || o.gv !== govdeSec(p))) { karakterSil(p.id, o); o = null; } /* lobide karakter değişti */ if (!o) { o = playerMesh(p.c); o.c = p.c; o.gv = govdeSec(p); pm.set(p.id, o); o.body.visible = false; o.s.forEach((m) => (m.visible = false)); o.l.forEach((m) => (m.visible = false)); /* model yüklenene dek eski kutu karakter görünmesin */ if (p.bt) { add(o.body, SG, M(0x111111), 0, 1.03, 0.01, 0.265, 0.3, 0.265); add(o.body, BG, new THREE.MeshBasicMaterial({ color: 0xffffff }), 0, 1.07, 0.25, 0.26, 0.05, 0.05); } makeRig(p.c, scene, p.bt ? 'haydut' : p.yd ? 'seyirci' : null, BOY, o.gv).then((r) => { if (!r) { o.body.visible = true; o.s.forEach((m) => (m.visible = true)); o.l.forEach((m) => (m.visible = true)); return; } /* model yüklenemezse kutu karakter */ if (pm.get(p.id) !== o) { scene.remove(r.root); return; } levyeTak(r); o.rig = r; o.body.visible = false; o.s.forEach((m) => (m.visible = false)); o.l.forEach((m) => (m.visible = false)); }); o.tagAd = etiketYazi(p); o.tag = isimEtiketi(o.tagAd, etiketRenk(p)); if (p.yd) o.tag.scale.set(2.1, 0.525, 1); /* yayında okunsun: seyirci adı büyük */ o.g.add(o.tag); RP[p.id] = Float32Array.from(p.P); }
+    seen.add(p.id); let o = pm.get(p.id); if (o && (o.c !== p.c || o.gv !== govdeSec(p))) { karakterSil(p.id, o); o = null; } /* lobide karakter değişti */ if (!o) { o = playerMesh(p.c); o.c = p.c; o.gv = govdeSec(p); pm.set(p.id, o); o.body.visible = false; o.s.forEach((m) => (m.visible = false)); o.l.forEach((m) => (m.visible = false)); /* model yüklenene dek eski kutu karakter görünmesin */ if (p.bt) { add(o.body, SG, M(0x111111), 0, 1.03, 0.01, 0.265, 0.3, 0.265); add(o.body, BG, new THREE.MeshBasicMaterial({ color: 0xffffff }), 0, 1.07, 0.25, 0.26, 0.05, 0.05); } makeRig(p.c, scene, p.bt ? 'haydut' : p.yd ? 'seyirci' : null, BOY, o.gv).then((r) => { if (!r) { o.body.visible = true; o.s.forEach((m) => (m.visible = true)); o.l.forEach((m) => (m.visible = true)); return; } /* model yüklenemezse kutu karakter */ if (pm.get(p.id) !== o) { scene.remove(r.root); return; } levyeTak(r); o.rig = r; o.body.visible = false; o.s.forEach((m) => (m.visible = false)); o.l.forEach((m) => (m.visible = false)); }); o.tagAd = etiketYazi(p); o.tag = isimEtiketi(o.tagAd, etiketRenk(p)); if (p.yd || (p.bt && V.T.tt)) o.tag.scale.set(2.1, 0.525, 1); /* yayında okunsun: seyirci adı (haydudu gönderenin adı da) büyük */ o.g.add(o.tag); RP[p.id] = Float32Array.from(p.P); }
     const P = RP[p.id]; araDeger(o, p, P, yeni, oran);
     o.g.visible = !p.d;
     const B = o.body; B.position.set(P[0], P[1], P[2]); v1.set(P[6] - P[0], P[7] - P[1], P[8] - P[2]); if (v1.lengthSq() < 1e-6) v1.set(0, 1, 0); B.quaternion.setFromUnitVectors(UP, v1.normalize()).multiply(qY.setFromAxisAngle(UP, p.y));
     o.s.forEach((m, k) => m.position.set(P[9 + k * 3], P[10 + k * 3], P[11 + k * 3])); o.s[2].rotation.y = o.s[3].rotation.y = p.y;
-    if (p.yd && o.tagAd !== etiketYazi(p)) { o.g.remove(o.tag); o.tag.material.map.dispose(); o.tag.material.dispose(); o.tagAd = etiketYazi(p); o.tag = isimEtiketi(o.tagAd, etiketRenk(p)); if (p.yd) o.tag.scale.set(2.1, 0.525, 1); /* yayında okunsun: seyirci adı büyük */ o.g.add(o.tag); } // seyirci yardımcısı: hediye atanın adı
+    if ((p.yd || p.bt) && o.tagAd !== etiketYazi(p)) { o.g.remove(o.tag); o.tag.material.map.dispose(); o.tag.material.dispose(); o.tagAd = etiketYazi(p); o.tag = isimEtiketi(o.tagAd, etiketRenk(p)); if (p.yd || (p.bt && V.T.tt)) o.tag.scale.set(2.1, 0.525, 1); /* yayında okunsun: seyirci adı büyük */ o.g.add(o.tag); } // seyirci yardımcısı: hediye atanın adı
     o.tag.position.set(P[6], P[7] + 0.62, P[8]);
     if (p.kz && !o.kasaM) { o.kasaM = add(scene, BG, M(0xb07a3a), 0, 0, 0, 0.5, 0.3, 0.5); } if (o.kasaM) { o.kasaM.visible = !!p.kz && !p.d; if (p.kz) { o.kasaM.position.set((P[9] + P[12]) / 2, (P[10] + P[13]) / 2 + 0.1, (P[11] + P[14]) / 2); o.kasaM.rotation.y = p.y; } } // elindeki erzak kasası
     eldeCiz(o, p, P);
@@ -471,6 +490,7 @@ export function draw(V, dt) {
     if (ic && t.s !== 'lobby') { const i = aynaSira++ % 3; for (const m of aynaM) m.visible = false; kabinIc.visible = false;
       ren.setRenderTarget(aynaRT[i]); ren.render(scene, aynaKam[i]); ren.setRenderTarget(null); for (const m of aynaM) m.visible = true; kabinIc.visible = true; } }
   if (t.s === 'lobby') drawBar(V, dt); else ren.render(scene, cam);
+  balonCiz(V);
   { const pip = false, el = $('ileri'); if (pip) { const W = innerWidth, H = innerHeight, w = Math.round(Math.min(340, W * 0.34)), h = Math.round(w * 0.62), x = 12, y = TOUCH ? 150 : 175; fogS.visible = false;
       ren.setScissorTest(true); ren.setViewport(x, H - y - h, w, h); ren.setScissor(x, H - y - h, w, h); cam2.aspect = w / h; cam2.updateProjectionMatrix(); ren.render(scene, cam2); ren.setScissorTest(false); ren.setViewport(0, 0, W, H);
       if (el.style.display !== 'block') el.style.display = 'block'; el.style.width = w + 'px'; el.style.height = h + 'px'; el.style.top = y + 'px'; } else if (el.style.display !== 'none') el.style.display = 'none'; }

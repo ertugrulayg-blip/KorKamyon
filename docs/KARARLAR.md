@@ -5,7 +5,7 @@ Yeni kararlar en üste eklenir. Her kayıt: tarih, karar, neden.
 ## 2026-12-14 — TikTok sadeleşti: yorumla bela, beğeni ve takiple kurtarış
 - Ekranda hediye istenmez ("hediye gönder" yazısı yok). Hediyeler yine çalışır (ad yardımcıya yazılır, gül benzin, bela/kurtarış hediyeleri) ama anlatılmaz.
 - Denge: bela bedava, kurtarış etkileşimle. Seyirci yoruma **yak** (yangın), **polis**, **haydut** yazar; çıkaranın adı uyarıda görünür. Herkes bela çıkarmasın diye yorumla iki bela arasında 30 sn (`BELA_ARA`); bela zaten varsa ya da beklerken yazılanlar sessizce geçilir.
-- Bitirmek: ❤️ beğeni sayacı (`KALP_ESIK` 300 → 100) dolunca en acil bela biter (yangın, haydut, polis, sonra lastik, hasar, hararet); ➕ takip belayı anında bitirir. Beğeni ayrıca benzin doldurur; benzin %50 altında "❤️ BEĞEN: benzin dolsun".
+- Bitirmek (2026-12-18'de değişti, aşağıya bak): ❤️ beğeni sayacı (`KALP_ESIK` 300 → 100) dolunca en acil bela biterdi; ➕ takip belayı anında bitirirdi. Beğeni ayrıca benzin doldurur; benzin %50 altında "❤️ BEĞEN: benzin dolsun".
 - Yorumdaki "ateş" artık yangın çıkarır (eskiden söndürürdü). Lastik, arıza, ısınma, kırık kenar uyarıları kalktı (oyuncular ve hediyeli yardımcılar halleder).
 - Sorun yokken ipucu satırı: yorumla bela (bekleme süresiyle), beğen, takip et, şezlong.
 Neden: sahibi ekranın karmaşıklaştığını, açıkça hediye istenmemesini, isteyenin bela çıkarıp isteyenin kurtarmasını ve sürekli takip ve beğeni gelmesini istedi.
@@ -229,6 +229,15 @@ Neden: oyun telefonda dikey izleniyor; çok yazı ve uzak kamera seyircinin ne o
 - Sıradan olaylar artık okunmuyor: yardımcı geldi, görevini bitirdi, şezlongdan kalktı, şezlong sırası, boşa paylaşım. Seyircinin yaptıkları (hediye, takip, paylaşım, bela, kurtarış) ve kalplerin etkisi (yangını söndürdü vb.) okunuyor.
 - Ad okunurken kısalır: ilk parça ("Abdülaziz Ali" → "Abdül", "hard 012" → "hard"); 8 harften uzunsa ilk 5 harf. Küfürlü adlar (aq, mk, amk vb.) okunmaz, "Biri" denir. Kafadaki ad etiketi değişmedi.
 - Heyecan için kamyon hasarı ve benzin harcaması 1,5 katı (`HASAR_CARPAN` 0,525, `YAKIT_CARPAN` 0,75). İzleyici çarpanı (en çok 2 kat) bunun üstüne gelir.
+
+### 2026-12-18 — Seçenekler azaldı, polis zorlaştı, yayıncı konuşuyor, haydut yeni kılıkta
+- Yorumlar olduğu gibi kaldı. Süper yardım (99 elmaslık hediye) kalktı.
+- Beğeni artık yalnız benzin verir (kalp başına %0,05; 100 beğenide +%15) ve en çok beğenen kasaya gelir. Beğeni yangını, haydudu, polisi, lastiği, hasarı bitirmez.
+- Takip: polis kovalıyorsa takip edenin yardımcısı polisin tavanına atlar; polis yoksa +%10 benzin. Takip artık yangını, haydudu, polisi anında bitirmez.
+- Polis yalnız Parmak Kalp hediyesiyle ya da tavana atlayan takipçilerle (birkaç kişi gerekir: yardımcının tavandaki yıpratması oyuncununkinin onda biri kadar, tek takipçi 30 sn'de ~%25, yani 4-5 takipçi gerekir) biter. Yağ dökmek yine yarar. Kovalamaca 2 dk'yı geçerse polis pes eder (yayında kimse takip etmese de oyun sürsün).
+- Yayıncının karakterinin başının üstünde konuşma baloncuğu: gelenleri karşılar ("Hoş geldin Ali!"; art arda gelenler tek baloncukta; ortalıkta iki ya da daha çok bela varken karşılamaz), belada seyirciden ister (polis, yangın, haydut, lastik, benzin %50 ve %20, kamyon canı %40), rekor yaklaşınca ve geçilince, kasa 30 sn boş kalınca "yardım yazın". Aynı yazı 45 sn içinde yinelenmez, bir anda tek baloncuk, seslendirilmez. Not: beğeni/takip isteyen yazılar TikTok'un etkileşim kuralına takılabilir.
+- Haydut güçlendi: 2 yerine 5 şaplakta kaçar, şaplak yiyince kısa sersemler (iki kişi onu kilitleyemez), 1,3 sn'de bir levye savurur, darbesi daha sert. En çok 3 yardımcı birden dövüşür.
+- Haydudun kılığı: başında kırmızı bandana (ensede düğüm), koyu giysiler, sırtta ganimet çuvalı. Gönderenin adı başında büyük yazılı.
 
 ## Açık kararlar
 - **İsim:** "Road Hogs" kalıcı mı; marka/Steam araması sahibinde.

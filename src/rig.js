@@ -16,9 +16,9 @@ const HEDEF = [[225, 64, 58], [63, 167, 255], [255, 210, 63], [123, 211, 137]];
 const kotMu = (r, g, b) => b > 45 && b > r * 1.25 && b >= g * 0.95; // mavi denim (ten turuncu, ceket siyah, tişört beyaz)
 const acikMi = (r, g, b) => r > 165 && g > 165 && b > 165 && Math.max(r, g, b) - Math.min(r, g, b) < 30; // beyaz tişört
 function boyaFn(tur, ci) {
-  if (tur === 'haydut') return (r, g, b) => { // haydut: kara kot, kırmızı tişört
-    if (kotMu(r, g, b)) { const k = (r + g + b) / 3 / 255; return [40 + 60 * k, 38 + 55 * k, 42 + 60 * k]; }
-    if (acikMi(r, g, b)) { const k = r / 255; return [200 * k, 40 * k, 36 * k]; } return null; };
+  if (tur === 'haydut') return (r, g, b) => { // haydut: baştan aşağı koyu (kara kot, antrasit tişört); kırmızısı bandanada (haydutKostum)
+    if (kotMu(r, g, b)) { const k = (r + g + b) / 3 / 255; return [28 + 40 * k, 27 + 38 * k, 32 + 44 * k]; }
+    if (acikMi(r, g, b)) { const k = r / 255; return [62 * k, 62 * k, 70 * k]; } return null; };
   if (tur === 'seyirci') return (r, g, b) => { // seyirci yardımcısı (TikTok): pembe kot, turkuaz tişört
     if (kotMu(r, g, b)) { const k = Math.min(1.25, (Math.max(r, g, b) / 255) * 1.7); return [Math.min(255, 254 * k), Math.min(255, 44 * k), Math.min(255, 85 * k)]; }
     if (acikMi(r, g, b)) { const k = r / 255; return [37 * k, 244 * k, 238 * k]; } return null; };
@@ -77,6 +77,7 @@ export async function makeRig(ci, parent, tur = null, olcek = 1, govde = 'govde'
   const boy = (a, b) => w(a).distanceTo(w(b)), hips = w('Hips');
   const el = elOlc(model, B); if (el) for (const e of el) if (e) e.uzun *= olcek;
   for (const g of gogus) bind.set(g.name, g.quaternion.clone()), (B[g.name] = g);
+  if (tur === 'haydut') haydutKostum(model, B);
   return {
     root, B, bind, ayak, el, s: olcek, gogus: gogus.length ? { kemik: gogus, y: null, v: 0, a: [0, 0], h: [0, 0], t: 0 } : null,
     hipY: (hips.y - root.getWorldPosition(new THREE.Vector3()).y) * olcek, // modelin ayak tabanından kalça kemiğine yükseklik (ölçek 1)
@@ -85,6 +86,53 @@ export async function makeRig(ci, parent, tur = null, olcek = 1, govde = 'govde'
     kol: [boy('LeftArm', 'LeftForeArm') * olcek, boy('LeftForeArm', 'LeftHand') * olcek],
     bacak: [boy('LeftUpLeg', 'LeftLeg') * olcek, boy('LeftLeg', 'LeftFoot') * olcek],
   };
+}
+
+// Haydudun kılığı (2026-12-18): başa bağlı kırmızı bandana (ensede düğüm), koyu giysiler, sırtta ganimet çuvalı.
+// Ölçüler bağ pozunda baş ve gövde köşelerinden alınır (her gövde modelinde oturur); parçalar kemiğe takılır, onunla döner.
+const kumas = (renk) => new THREE.MeshStandardMaterial({ color: renk, roughness: 0.95 });
+function kemikKutusu(model, B, adlar) {
+  let mesh = null; model.traverse((o) => { if (o.isSkinnedMesh && !mesh) mesh = o; });
+  if (!mesh) return null;
+  const bi = adlar.map((a) => mesh.skeleton.bones.indexOf(B[a])).filter((i) => i >= 0); if (!bi.length) return null;
+  const pos = mesh.geometry.attributes.position, si = mesh.geometry.attributes.skinIndex, sw = mesh.geometry.attributes.skinWeight;
+  const kutu = new THREE.Box3(), v = new THREE.Vector3();
+  for (let n = 0; n < pos.count; n++) {
+    let a = 0; for (let j = 0; j < 4; j++) if (bi.includes(si.getComponent(n, j))) a += sw.getComponent(n, j);
+    if (a > 0.5) { mesh.getVertexPosition(n, v); kutu.expandByPoint(v.applyMatrix4(mesh.matrixWorld)); }
+  }
+  return kutu.isEmpty() ? null : kutu;
+}
+function haydutKostum(model, B) {
+  model.updateMatrixWorld(true);
+  const bas = kemikKutusu(model, B, ['Head']); if (!bas) return;
+  const c = bas.getCenter(new THREE.Vector3()), s = bas.getSize(new THREE.Vector3()), H = s.y, rx = s.x / 2, rz = s.z / 2;
+  const y = (k) => bas.min.y + H * k; // başın altından yukarı oran
+  const tak = (kemik, mesh) => { mesh.castShadow = true; mesh.frustumCulled = false; model.add(mesh); mesh.updateMatrixWorld(true); kemik.attach(mesh); return mesh; };
+  // bandana: başın üstüne bağlı kırmızı bez (alnı örter, gözler açıkta), ensede düğüm ve sarkan iki uç
+  const bandanaM = kumas(0xc8262b);
+  const kep = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), bandanaM);
+  kep.scale.set(rx * 1.1, H * 0.46, rz * 1.1); kep.position.set(c.x, y(0.7), c.z); tak(B.Head, kep);
+  const serit = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, H * 0.1, 22, 1, true), bandanaM);
+  serit.material.side = THREE.DoubleSide; serit.scale.set(rx * 1.11, 1, rz * 1.11); serit.position.set(c.x, y(0.73), c.z); tak(B.Head, serit);
+  const ense = bas.min.z - rz * 0.04;
+  const dugumB = new THREE.Mesh(new THREE.SphereGeometry(H * 0.08, 10, 8), bandanaM); dugumB.position.set(c.x, y(0.72), ense); tak(B.Head, dugumB);
+  for (const yan of [-1, 1]) { // sarkan uçlar: aşağı ve biraz yana
+    const u = new THREE.Mesh(new THREE.BoxGeometry(rx * 0.32, H * 0.3, H * 0.03), bandanaM);
+    u.position.set(c.x + yan * rx * 0.2, y(0.56), ense - H * 0.03); u.rotation.set(-0.25, 0, yan * 0.35); tak(B.Head, u);
+  }
+  // ganimet çuvalı: sırtta, düğümü omzun üstünde
+  const govde = kemikKutusu(model, B, ['Spine1', 'Spine2']);
+  if (govde) {
+    const gc = govde.getCenter(new THREE.Vector3()), gs = govde.getSize(new THREE.Vector3()), r = gs.x * 0.36;
+    const cuvalM = kumas(0x9a7548);
+    const cuval = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), cuvalM);
+    cuval.scale.set(1, 1.15, 0.8); cuval.position.set(gc.x + gs.x * 0.08, gc.y + gs.y * 0.05, govde.min.z - r * 0.55); tak(B.Spine2, cuval);
+    const dugum = new THREE.Mesh(new THREE.ConeGeometry(r * 0.35, r * 0.6, 8), cuvalM);
+    dugum.position.set(gc.x + gs.x * 0.08, gc.y + gs.y * 0.05 + r * 1.25, govde.min.z - r * 0.55); tak(B.Spine2, dugum);
+    const ip = new THREE.Mesh(new THREE.TorusGeometry(r * 0.22, r * 0.07, 6, 12), kumas(0x4a3520));
+    ip.rotation.x = Math.PI / 2; ip.position.set(gc.x + gs.x * 0.08, gc.y + gs.y * 0.05 + r * 1.02, govde.min.z - r * 0.55); tak(B.Spine2, ip);
+  }
 }
 
 // El ölçüsü (bağ pozunda, bir kez): el kemiğine bağlı köşelerden parmak yönü, avuç normali ve bilekten avuç ortasına uzaklık.
