@@ -240,6 +240,13 @@ Neden: oyun telefonda dikey izleniyor; çok yazı ve uzak kamera seyircinin ne o
 - Haydut artık sandığı aşağı atmıyor: sandığın başında 3 sn durursa kaldırır, çok yavaş (oyuncunun 0,18 katı hızla) kasanın kenarına taşır, sandığı korkuluğa dayayıp 5 sn zıplaya zıplaya atlamaya uğraşır, başarırsa sandıkla atlayıp kaçar. Taşırken bir şaplak yerse sandığı bırakır.
 - Haydudun kılığı: başında kırmızı bandana (ensede düğüm), koyu giysiler, sırtta ganimet çuvalı. Gönderenin adı başında büyük yazılı.
 
+### 2026-12-18 — Güvenli yayın kipi (TikTok kısıtlaması)
+- TikTok yayını "Bütünlük ve Özgünlük" kuralından 19 dk kısıtladı, itiraz reddedildi. En olası neden: takip, beğeni ve paylaşımı oyunda ödüle bağlamak (TikTok bunu sahte etkileşim sayıyor).
+- Güvenli yayın kipi (varsayılan açık, Ayarlar → TikTok'tan kapatılır): takip, beğeni, paylaşım oyunda hiçbir şey yapmaz; hediye listesinde, kalp göstergesinde, baloncukta ve polis ipucunda istenmez. Hediyeler ve yorumlar aynen çalışır.
+- Takibin yerine yorum: polis kovalarken "atla" yazanın yardımcısı polisin tavanına atlar (aynı seyirci 20 sn'de bir).
+- Yayıncının kendisi de görünür ve konuşur olmalı: kamyon kendi gittiği için yayın otomatik içerik sanılabilir (oyun dışı öneri).
+- Haydut sandıkla korkuluktan düşerse de sandıkla kaçmış sayılır.
+
 ## Açık kararlar
 - **İsim:** "Road Hogs" kalıcı mı; marka/Steam araması sahibinde.
 - **Fiyat ve çıkış biçimi:** erken erişim mi, tam sürüm mü.

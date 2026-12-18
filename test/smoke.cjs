@@ -51,7 +51,7 @@ const PORT = 8791, OUT = path.join(__dirname, 'out'); fs.mkdirSync(OUT, { recurs
     await sabit(); await ev(() => { const me = G.players.get('ben'); me.dead = 0; me.seatCd = 0; G.place(me, 0.7, 2.1, 1.2); }); await bekle(400); await p.keyboard.press('KeyE'); await bekle(1000); ok('şoför koltuğuna oturdu', await olana(() => G.players.get('ben').seat === 1)); await shot('4-sofor');
     await ev(() => { G.players.get('ben').seatT = 119.5; }); await bekle(1500); ok('2 dakikada koltuk fırlattı', await olana(() => G.players.get('ben').seat === 0));
     // TikTok yayın kipi: kasada seyirci yardımcıları; hediye atanın adı yardımcıya yazılır, yardımcı yangını kendisi söndürür; kalpler yakıt doldurur
-    await sabit(); await ev(() => { const me = G.players.get('ben'); if (me.seat) { me.seat = 0; G.place(me, 0, 1.95, -3); } G.seyirci.yayinKipi(true); }); await bekle(500); ok('hediye yokken kasada yardımcı yok', await ev(() => G.seyirci.yardimcilar().length === 0));
+    await sabit(); await ev(() => { const me = G.players.get('ben'); if (me.seat) { me.seat = 0; G.place(me, 0, 1.95, -3); } G.seyirci.yayinKipi(true); }); await ev(() => G.seyirci.guvenliKip(false)); /* ödüllü kip: aşağıdaki takip/beğeni/paylaşım testleri için; güvenli kip ayrıca denenir */ await bekle(500); ok('hediye yokken kasada yardımcı yok', await ev(() => G.seyirci.yardimcilar().length === 0));
     // yayında şoför koltuğu boşken kamyon kendi gider (yayıncı kasada koşturur)
     await ev(() => { G.T.autoT = 0; G.oyun.oto = false; }); await bekle(1500);
     // kendi giden kamyon ~8 m/s'de durur: gaz yalnız hız düşünce bir anlığına basılır, yoklamada kaçabilir; hıza da bakılır
@@ -122,6 +122,14 @@ const PORT = 8791, OUT = path.join(__dirname, 'out'); fs.mkdirSync(OUT, { recurs
     await ev(() => { window.__balon.length = 0; G.seyirci.hediye({ nick: 'Selam1', ad: 'Rose', id: 5655, adet: 1, elmas: 1 }); G.seyirci.hediye({ nick: 'Yeni3', ad: 'Rose', id: 5655, adet: 1, elmas: 1 }); });
     ok('ikinci gelişte karşılanmaz, yalnız yeni gelen', await olana(() => { const b = G.T.tt.balon; return !!b && b[0] === 'b_hosgeldin' && b[1] === 'Yeni3'; }, 8000) && await ev(() => !window.__balon.some((b) => b.includes('Selam1'))));
     await ev(() => { clearInterval(window.__bi); }); await sabit();
+    // güvenli yayın (varsayılan): takip, beğeni, paylaşım ödülsüz ve ekranda istenmez; polise "atla" yorumuyla atlanır
+    { const r = await ev(() => { G.seyirci.guvenliKip(true); G.T.fuel = 40; G.T.dmg = [0, 30, 0, 0]; G.T.tt.kalp = 0; G.seyirci.kalp('x', 500); G.seyirci.takip('y'); G.seyirci.paylasim('z'); return [G.T.fuel, G.T.dmg[1], G.T.tt.kalp]; });
+      ok('güvenli kipte takip, beğeni, paylaşım ödülsüz', r[0] <= 40 && r[1] >= 29.9 && r[2] === 0, JSON.stringify(r)); }
+    ok('güvenli kipte liste ve kalp takip/beğeni istemez', await olana(() => { const t = document.getElementById('hediyeler').textContent; return document.body.classList.contains('guvenli') && getComputedStyle(document.getElementById('kalpDoldur')).display === 'none' && !/Takip|Follow|Beğeni|Like|Paylaş|Share/.test(t) && /"atla"|"jump"/.test(t); }, 5000), await ev(() => document.getElementById('hediyeler').textContent));
+    await ev(() => { G.T.dmg = [0, 0, 0, 0]; Object.assign(G.PC, { st: 2, x: 0, z: -9.4, hp: 100, t: 0, ram: 5, slip: 0 }); G.seyirci.yorum('Atlayan', 'ATLAAA!'); });
+    ok('"atla" yazanın yardımcısı polise atlar', await olana(() => G.seyirci.yardimcilar().some((h) => h.name === 'Atlayan' && h.onPol)));
+    ok('güvenli kipte polis ipucu "atla" der', await olana(() => /atla|jump/.test(document.getElementById('polisIpucu').textContent), 3000));
+    await ev(() => { G.PC.st = 3; }); await sabit();
     await ev(() => { for (const h of G.seyirci.yardimcilar()) if (h.gorevT > 0) h.gorevT = 0.01; }); ok('görevi biten yardımcı kasadan iner, adı kalmaz', await olana(() => !G.seyirci.yardimcilar().some((h) => !h.name || h.name === 'Seyirci1')));
     await ev(() => { for (let n = 1; n <= 12; n++) G.seyirci.hediye({ nick: 'k' + n, ad: 'Rose', adet: 1, elmas: 1 }); }); ok('kasaya en çok 10 yardımcı gelir', await olana(() => G.seyirci.yardimcilar().filter((h) => h.name).length === 10) && await ev(() => G.seyirci.yardimcilar().length <= 10), await ev(() => G.seyirci.yardimcilar().map((h) => h.name).join(',')));
     ok('yardımcıların bir kısmı kadın gövdeyle gelir (göğüs kemikleri)', await olana(() => { let v = false; G.scene.traverse((o) => { if (o.isBone && o.name === 'LeftBreast') v = true; }); return v; }, 15000));

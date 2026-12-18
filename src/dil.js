@@ -216,6 +216,25 @@ const dk = (s) => ((s / 60) | 0) + ':' + String(s % 60).padStart(2, '0');
 function buyuk(s) { return s[0].toLocaleUpperCase(DIL === 'tr' ? 'tr' : 'en') + s.slice(1); }
 
 // Metni getirir; işlevse parametrelerle çağırır.
+// Güvenli yayın kipinin yazıları (seyirci.js guvenli): takip, beğeni ve paylaşım istenmez, ödül olarak anılmaz.
+{
+  const ODULLU = ['❤️', '🏆', '➕', '🔁']; // beğeni, en çok beğeni, takip, paylaşım satırları
+  const G = {
+    tr: { atla: ['💬', '"atla"', 'Polise atla'], polisIpucuG: '🚓 "atla" yaz → polis arabasına atla!',
+      b_benzin50G: 'Benzin azalıyor! ⛽', b_polisG: "Polis! 'atla' yazın, üstüne atlayalım! 🚓", b_can40G: 'Kamyon dağılıyor!',
+      guvenliBaslik: 'Güvenli yayın', guvenliAcik: 'Açık', guvenliKapali: 'Kapalı',
+      guvenliNot: 'Açıkken takip, beğeni ve paylaşım oyunda bir şey yapmaz ve ekranda istenmez (TikTok bunları ödüle bağlamayı "sahte etkileşim" sayıp yayını kısıtlıyor). Hediyeler ve yorumlar çalışır; polise "atla" yorumuyla atlanır.' },
+    en: { atla: ['💬', '"jump"', 'Jump the cops'], polisIpucuG: '🚓 Type "jump" → jump on the police car!',
+      b_benzin50G: 'Fuel is getting low! ⛽', b_polisG: "Cops! Type 'jump' and let's land on them! 🚓", b_can40G: 'The truck is falling apart!',
+      guvenliBaslik: 'Safe stream', guvenliAcik: 'On', guvenliKapali: 'Off',
+      guvenliNot: 'When on, follows, likes and shares do nothing in the game and are never asked for on screen (TikTok restricts streams that reward them as "fake engagement"). Gifts and comments still work; type "jump" to jump on the cops.' },
+  };
+  for (const d of ['tr', 'en']) {
+    const { atla, ...yazi } = G[d], liste = S[d].hd_liste.filter((r) => !ODULLU.includes(r[0]));
+    const i = liste.findIndex((r) => r[0] === '🫰'); liste.splice(i < 0 ? liste.length : i, 0, atla);
+    Object.assign(S[d], yazi, { hd_listeG: liste });
+  }
+}
 export function L(k, ...a) { const v = S[DIL][k] ?? S.tr[k]; return typeof v === 'function' ? v(...a) : v; }
 // "kod|parametre" biçimindeki oyun mesajını çevirir.
 export function mesaj(s) {

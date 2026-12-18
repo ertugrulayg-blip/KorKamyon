@@ -6,6 +6,7 @@ import { kaliteUygula } from './scene.js';
 import { $, COL } from './world.js';
 import { TOUCH } from './input.js';
 import { oyun } from './sim.js';
+import { guvenli, guvenliKip } from './seyirci.js';
 import { KM, kumandaAnahtar, kumandaBaslat, kumandaDegisince, kumandaLinki, kumandaYenile } from './kumanda.js';
 import { konusAyar, konusKaydet, konusVar, sesler as konusSesleri, soyle } from './konus.js';
 import { TIKFINITY, TT, baglan, deneme, kayitli, kes, masaustu, ttDegisince } from './tiktok.js';
@@ -68,6 +69,11 @@ function tiktokPaneli() {
     const p = document.createElement('div'); p.className = 'kay'; p.innerHTML = `<span>${L('ttPencere')}</span><div class="kip"></div>`; el.appendChild(p);
     for (const dikey of [true, false]) { const x = document.createElement('button'); x.textContent = L(dikey ? 'ttDikey' : 'ttYatay'); x.onclick = () => window.tiktok.pencere(dikey); p.lastChild.appendChild(x); }
   }
+  // güvenli yayın: takip/beğeni/paylaşım ödülsüz (seyirci.js guvenliKip)
+  const gy = satir(el, L('guvenliBaslik'));
+  dugme(gy, L('guvenliAcik'), () => { guvenliKip(true); tiktokPaneli(); }, guvenli());
+  dugme(gy, L('guvenliKapali'), () => { guvenliKip(false); tiktokPaneli(); }, !guvenli());
+  const gn = document.createElement('div'); gn.className = 'not'; gn.textContent = L('guvenliNot'); el.appendChild(gn);
   const n = document.createElement('div'); n.className = 'not'; n.innerHTML = L(masaustu() ? 'ttNotMasa' : 'ttNotWeb'); el.appendChild(n);
   kumandaPaneli(el); konusPaneli(el);
 }
