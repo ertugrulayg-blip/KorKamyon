@@ -451,7 +451,7 @@ export function stepExtras(dt) {
 }
 // Seyirci yardımcısı (takip eden) tavanda polisi daha az yıpratır: tek takipçi yetmez, birkaç kişi gerekir (2026-12-18).
 // Gerçek oyuncunun tavanı: 5/sn + her inişte 12. Polisin canı 100.
-export const POLIS_YD_TAVAN = 0.2, POLIS_YD_ATLA = 0.8; // tek takipçi 30 sn'de ~%35 (2026-12-18 ölçüm: 0,5/2 ile 10 sn'de %26)
+export const POLIS_YD_TAVAN = 0.3, POLIS_YD_ATLA = 1.2; // tek takipçi 30 sn'de ~%25 (2026-12-18 ölçüm: 0,2/0,8 ile 10 sn'de %11, beş takipçi birlikte 37 sn)
 // Polis kovalamacası bu kadar sn'den uzun sürerse pes eder (yayında kimse takip etmezse kovalamaca sonsuza gitmesin).
 export const POLIS_PES = 120;
 export function stepPolice(dt) {
