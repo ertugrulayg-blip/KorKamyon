@@ -177,6 +177,16 @@ const tekle = (w) => w.replace(/(.)\1+/g, '$1');
 const kelimeler = (s) => kucuk(s).replace(/\u0307/g, '').split(/[^a-zçğöşüâî0-9]+/).filter(Boolean).map(tekle);
 const varMi = (k, liste) => k.some((w) => liste.some((l) => tekle(l) === w));
 const SEZ_KELIME = ['şezlong', 'sezlong', 'şezlon', 'sezlon', 'chair', 'sunbed'];
+// "benzin": yazan her seyirci depoya %BENZIN_YORUM ekler (güvenli kipte beğeni benzin vermediği için; 2026-12-18).
+// Aynı seyirci BENZIN_ARA sn'de bir: tek kişi art arda yazıp depoyu dolduramasın. Seslendirilmez (çok sık gelir).
+const BENZIN_KELIME = ['benzin', 'fuel', 'gas'], BENZIN_YORUM = 2, BENZIN_ARA = 3;
+const benzinSon = new Map(); // seyirci adı → son "benzin" yorumunun zamanı (T.t)
+function benzinYorum(nick) {
+  if (T.cd > 0) return;
+  if (T.t - (benzinSon.get(nick) ?? -1e9) < BENZIN_ARA) return;
+  benzinSon.set(nick, T.t); if (benzinSon.size > 500) benzinSon.clear();
+  T.fuel = Math.min(100, T.fuel + BENZIN_YORUM);
+}
 // "atla": polis kovalarken yazanın yardımcısı polisin tavanına atlar (takibin yerine; seyirci başına ATLA_ARA sn'de bir)
 const ATLA_KELIME = ['atla', 'jump'], ATLA_ARA = 20;
 const atlaSon = new Map(); // seyirci adı → son "atla" yorumunun zamanı (T.t)
@@ -211,6 +221,7 @@ export function yorum(nick, metin) {
   }
   if (varMi(k, SAL_KELIME) || k.some((w) => w.startsWith('salinc'))) { salYorum(nick); return; } // "salıncak", "salıncağa"
   if (varMi(k, YARDIM_KELIME) || k.some((w) => w.startsWith('yardim'))) { yorumYardim(nick); return; } // "yardımcı", "yardımaa" da
+  if (varMi(k, BENZIN_KELIME) || k.some((w) => w.startsWith('benzin'))) { benzinYorum(nick); return; } // "benzin", "benzinnn"
   if (varMi(k, ATLA_KELIME) || k.some((w) => w.startsWith('atla'))) { atlaYorum(nick); return; } // "atla", "atlaaa", "atlayın"
   const is = Object.keys(BELA_KELIME).find((b) => varMi(k, BELA_KELIME[b]));
   if (!is || T.tt.belaT > 0 || T.cd > 0 || !belaOlur(is)) return;

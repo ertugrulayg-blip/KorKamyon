@@ -246,6 +246,8 @@ Neden: oyun telefonda dikey izleniyor; çok yazı ve uzak kamera seyircinin ne o
 - Takibin yerine yorum: polis kovalarken "atla" yazanın yardımcısı polisin tavanına atlar (aynı seyirci 20 sn'de bir).
 - Yayıncının kendisi de görünür ve konuşur olmalı: kamyon kendi gittiği için yayın otomatik içerik sanılabilir (oyun dışı öneri).
 - Haydut sandıkla korkuluktan düşerse de sandıkla kaçmış sayılır.
+- Benzin yorumu: yorumda "benzin" ("fuel") yazan depoya %2 ekler, aynı kişi 3 sn'de bir. Güvenli kipte beğeni benzin vermediği ve kamyon kendi giderken tesise girmediği için gerekti (tam depo ~2 dk). Listede ve baloncukta "benzin yazın" yazar.
+- Sağdaki hediye listesi 4 yerine 7 satır gösterir.
 
 ## Açık kararlar
 - **İsim:** "Road Hogs" kalıcı mı; marka/Steam araması sahibinde.
