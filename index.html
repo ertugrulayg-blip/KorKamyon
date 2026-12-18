@@ -25,6 +25,11 @@
   #km .m{font-size:19px;color:#fff}#km .r{font-size:13px;color:#ffe14d}#km .r.kaldi{color:#ff9a3d;animation:kmNabiz .8s infinite alternate}#km.yeni .r{color:#3ddc84;animation:kmNabiz .5s infinite alternate}
   #polisIpucu{position:absolute;left:8px;top:50px;display:none;max-width:44vw;padding:4px 9px;border-radius:10px;background:rgba(20,40,120,.78);border:2px solid #ff4d5a;font-size:13px;font-weight:900;color:#fff;text-align:left;animation:kmNabiz .7s infinite alternate} /* sol üstte, km'nin altında: kamyonu kapatmaz */
   body.yayin #polisIpucu.on{display:block}
+  #balon{position:absolute;left:0;top:0;display:none;transform:translate(-50%,-100%);max-width:min(46vw,300px);padding:7px 12px;border-radius:14px;background:#fff;color:#151515;border:2px solid #151515;font-size:17px;font-weight:900;line-height:1.2;text-align:center;pointer-events:none;z-index:6;box-shadow:0 3px 0 rgba(0,0,0,.35)} /* yayıncının konuşma baloncuğu (balonCiz, hud.js) */
+  #balon::after{content:'';position:absolute;left:50%;bottom:-11px;margin-left:-9px;border:9px solid transparent;border-top-color:#151515;border-bottom:0}
+  #balon::before{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-top-color:#fff;border-bottom:0;z-index:1}
+  #balon.on{display:block;animation:balonGel .25s ease-out}
+  @keyframes balonGel{from{transform:translate(-50%,-80%) scale(.6);opacity:0}to{transform:translate(-50%,-100%) scale(1);opacity:1}}
   @keyframes kmNabiz{to{transform:scale(1.08);transform-origin:left center}}
   #oda{display:none} /* oda adı oyun ekranında yazmaz (lobide görünür) */
   /* oyun canlı yayın için: oyuncuya yönelik ipuçları (F'ye bas, E'ye bas), rol yazısı ve görev listesi ekranda yok (2026-12-16) */
@@ -192,7 +197,7 @@
 </div></div>
 <div id="hud">
   <div id="rol"></div>
-  <div id="km"><div class="m"></div><div class="r"></div></div><div id="polisIpucu" data-t="polisIpucu"></div><div id="sag"><div id="oda"></div><div id="kalpDoldur"><span>❤️</span><b data-t="kalpDoldur"></b></div><div id="yakit"><i></i><b></b></div><div id="can"><i></i><b></b></div><div id="hediyeler"><div class="ic"></div></div><div id="gorev"></div></div><div id="ileri" data-t="ileri"></div>
+  <div id="km"><div class="m"></div><div class="r"></div></div><div id="polisIpucu" data-t="polisIpucu"></div><div id="balon"></div><div id="sag"><div id="oda"></div><div id="kalpDoldur"><span>❤️</span><b data-t="kalpDoldur"></b></div><div id="yakit"><i></i><b></b></div><div id="can"><i></i><b></b></div><div id="hediyeler"><div class="ic"></div></div><div id="gorev"></div></div><div id="ileri" data-t="ileri"></div>
   <div id="egitim"></div><div id="isaret"></div><div id="eylem"></div>
   <div id="afis"></div>
 </div>
@@ -284,6 +289,6 @@
     <b data-k="s" class="kucuk" data-t="b_kalk"></b><b data-k="t" class="kucuk" data-t="b_tanker"></b><b data-k="u" class="kucuk" data-t="b_kol"></b><b data-k="sp" class="kucuk" data-t="b_pompa"></b>
   </div>
 </div>
-<script type="module" src="src/main.js?v=106"></script>
+<script type="module" src="src/main.js?v=107"></script>
 </body>
 </html>
