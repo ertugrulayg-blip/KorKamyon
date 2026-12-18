@@ -34,7 +34,7 @@ export let BOT = null; // haydut
 export const toplam = () => T.Z + (T.tur || 0) * PER;
 const ilerleme = () => clamp(toplam() / (T.sonsuz ? 5000 : T.hedef || LEN), 0, 1);
 export const diff = () => 1.25 - (T.sonsuz ? 0.8 : 0.6) * ilerleme(); // yol ilerledikçe olaylar sıklaşır
-export const tutan = (c) => { for (const p of players.values()) if ((p.pin[0] && p.pin[0].b === c.b) || (p.pin[1] && p.pin[1].b === c.b)) return p; return null; };
+export const tutan = (c) => { for (const p of players.values()) if (p.tasi === c || (p.pin[0] && p.pin[0].b === c.b) || (p.pin[1] && p.pin[1].b === c.b)) return p; return null; };
 export const held = (c) => !!tutan(c);
 export const jolt = (vx, vz) => { for (const c of CR) if (!c.lost && !held(c)) { const k = 0.4 + Math.random() * 0.35; c.vx += vx * k; c.vz += vz * k; } if (Math.abs(vx) + Math.abs(vz) > 1.4) for (const p of players.values()) if (p.sez) sezFirla(p, vx, vz); }; // her sandık biraz farklı savrulur
 export const loseCrate = (c, m) => { c.lost = true; c.b.on = false; say(m); };
@@ -246,7 +246,7 @@ export function hitPlayer(a, q, fx, fz) {
   if (q.sal) salIn(q); if (q.tr) trIn(q); // salıncaktakine vurulursa kasaya düşer
   if (a.bot && q.seat) return;
   if (!q.bot) yarala(q, a.bot ? 6 : 10); // levye darbesi: oyuncular haydut'tan güçlü (haydut 6, oyuncu 10)
-  if (q.bot) { q.hits++; puan(a, 5); if (q.hits === HAYDUT_VURUS) puan(a, 50, 'haydut'); for (let i = 0; i < 21; i += 3) { q.Q[i] -= fx * 0.05; q.Q[i + 1] -= 0.03; q.Q[i + 2] -= fz * 0.05; } /* her şaplakta biraz savrulur (kasadan uçmasın) */ q.stun = HAYDUT_SERSEM; q.stealT = Math.max(0, q.stealT - 2); q.pin = [null, null]; if (q.hits >= HAYDUT_VURUS && !(q.outT > 0)) { for (let i = 0; i < 21; i += 3) { q.Q[i] -= fx * 0.2; q.Q[i + 1] -= 0.14; q.Q[i + 2] -= fz * 0.2; } q.outT = 1.3; say('haydutUctu'); } return; } // her şaplakta daha uzağa savrulur
+  if (q.bot) { if (q.tasi) { q.tasi = null; say('haydutBirakti', a.name); } /* vurulunca sandığı bırakır */ q.hits++; puan(a, 5); if (q.hits === HAYDUT_VURUS) puan(a, 50, 'haydut'); for (let i = 0; i < 21; i += 3) { q.Q[i] -= fx * 0.05; q.Q[i + 1] -= 0.03; q.Q[i + 2] -= fz * 0.05; } /* her şaplakta biraz savrulur (kasadan uçmasın) */ q.stun = HAYDUT_SERSEM; q.stealT = Math.max(0, q.stealT - 2); q.pin = [null, null]; if (q.hits >= HAYDUT_VURUS && !(q.outT > 0)) { for (let i = 0; i < 21; i += 3) { q.Q[i] -= fx * 0.2; q.Q[i + 1] -= 0.14; q.Q[i + 2] -= fz * 0.2; } q.outT = 1.3; say('haydutUctu'); } return; } // her şaplakta daha uzağa savrulur
   if (q.seat) { const was = q.seat; unseat(q); q.stun = 0.9; if (was === 1) { if (NZ.holder === a.id) dropNozzle(); a.seat = 1; a.seatT = 0; a.pin = [null, null]; say('direksiyon', a.name); } return; }
   const sv = a.bot ? 0.8 : 1; /* haydut darbesi biraz daha az savurur, daha kısa sersemletir */ q.Q[6] -= fx * 0.22 * sv; q.Q[8] -= fz * 0.22 * sv; q.Q[7] -= 0.05 * sv; q.Q[3] -= fx * 0.1 * sv; q.Q[5] -= fz * 0.1 * sv; q.stun = a.bot ? 0.6 : 0.7; q.pin = [null, null]; if (NZ.holder === q.id) dropNozzle();
 }
@@ -288,7 +288,7 @@ export function stepPlayer(pl, dt) {
     P[i] += vx + T.pax * dt * dt; P[i + 1] += vy - 22 * dt * dt; P[i + 2] += vz + T.paz * dt * dt;
   }
   const tutDuvar = (k) => pl.pin[k] && pl.pin[k].b && pl.pin[k].b.tag !== 'crate', hold = stand && (tutDuvar(0) || tutDuvar(1)) ? 0 : 1; // kasaya tutunup ayakta duran yürümez; sandık tutan taşıyarak yürür
-  const g = stand ? 0.25 : pinned ? 0.04 : 0.02, tv = 4.3 * dt * hold * (T.ol.erzak && T.tok <= 0 && !pl.bot ? 0.55 : 1) * (pl.kasa ? 0.8 : 1); // aç ekip ve kasa taşıyan yavaş yürür
+  const g = stand ? 0.25 : pinned ? 0.04 : 0.02, tv = 4.3 * dt * hold * (T.ol.erzak && T.tok <= 0 && !pl.bot ? 0.55 : 1) * (pl.kasa ? 0.8 : 1) * (pl.tasi ? HAYDUT_TASI_HIZ : 1); // aç ekip, kasa taşıyan ve sandıklı haydut yavaş yürür
   for (const i of [0, 3]) { P[i] += (mx * tv - (P[i] - Q[i])) * g; P[i + 2] += (mz * tv - (P[i + 2] - Q[i + 2])) * g; }
   if (stand) {
     const wd = -Math.cos(pl.phase) * 0.14 * BOY * ml * hold; // yalpa: gövde basan ayağın üstüne yatar
@@ -309,6 +309,7 @@ export function stepPlayer(pl, dt) {
   for (let h = 0; h < 2; h++) {
     if (pl.pin[h]) continue; const i = 9 + h * 3, sd = h ? -1 : 1; let tx, ty, tz, k;
     if (pl.cakK && !st) { [tx, ty, tz] = cakEl(pl, h); k = h ? 0.55 : 0.4; } // tahta çakma: sol el tahtayı tutar, sağ el levyeyle vurur
+    else if (pl.tasi && !st) { const c = pl.tasi; tx = c.x + lx * sd * 0.32; ty = P[4] - 0.05 * BOY; tz = c.z + lz * sd * 0.32; k = 0.5; } // haydut sandığı iki eliyle tutar
     else if (pl.punchT > 0 && h === pl.punchH) { tx = P[3] + fx * 0.95 * BOY; ty = P[4] + 0.05 * BOY; tz = P[5] + fz * 0.95 * BOY; k = 0.6; }
     else if (I.g && !st) { const up = (gnd ? -0.6 : 0.5) * BOY; tx = P[3] + (fx * 0.5 + lx * sd * 0.2) * BOY; ty = P[4] + up; tz = P[5] + (fz * 0.5 + lz * sd * 0.2) * BOY; k = 0.3; }
     else if (I.fp) { tx = P[3] + (fx * 0.5 + lx * sd * 0.3) * BOY; ty = P[4] + 0.04 * BOY; tz = P[5] + (fz * 0.5 + lz * sd * 0.3) * BOY; k = 0.1; } // birinci şahıs: eller önde, göz önünde
@@ -406,7 +407,21 @@ export function yanginCikar() { const f = FSPOT[(Math.random() * FSPOT.length) |
 export const HAYDUT_VURUS = 5; // kaç şaplakta kaçar
 const HAYDUT_SERSEM = 0.45; // şaplak yiyince kaç sn sersemler (kısa: iki kişi de onu kilitleyemez)
 const HAYDUT_ARA = 1.3; // yakınındakine kaç sn'de bir levye savurur
-export function haydutGetir() { if (BOT) return; BOT = mkPlayer('haydut', 'HAYDUT'); Object.assign(BOT, { bot: true, ci: 5, stealT: 0, pt: 1, pc: 0, hits: 0 }); place(BOT, rnd(-0.6, 0.6), 3.2, -4.5); say('haydutGeldi'); }
+const HAYDUT_KALDIR = 3; // sandığın başında bu kadar sn durunca kaldırır
+const HAYDUT_TASI_HIZ = 0.18; // sandık taşırken yürüme hızı (oyuncunun 0,18 katı: çok yavaş)
+const HAYDUT_ATLA = 5; // sandıkla kasanın kenarında bu kadar sn uğraşınca atlayıp kaçar (bu arada vurulursa sandığı bırakır)
+// Sandıklı haydut: kasanın bir yanına (B.yan) doğru ağır ağır yürür; sandık kenara dayanınca korkuluktan atlamaya uğraşır.
+function haydutTasi(B, dt) {
+  const c = B.tasi, kenarda = Math.abs(c.x) >= 0.98 && Math.sign(c.x) === B.yan;
+  B.inp = { mx: kenarda ? B.yan * 0.3 : B.yan, mz: 0, p: B.pc };
+  if (!kenarda) { B.atlaT = 0; return; }
+  B.atlaT += dt;
+  B.inp.j = B.atlaT % 0.9 < 0.2 ? 1 : 0; // zıplaya zıplaya korkuluğu aşmaya çalışır
+  if (B.atlaT < HAYDUT_ATLA) return;
+  B.tasi = null; loseCrate(c, 'haydutKacti'); // atladı: sandıkla yola indi
+  B.outT = 1.3; for (let i = 0; i < 21; i += 3) { B.Q[i] -= B.yan * 0.09; B.Q[i + 1] -= 0.12; }
+}
+export function haydutGetir() { if (BOT) return; BOT = mkPlayer('haydut', 'HAYDUT'); Object.assign(BOT, { bot: true, ci: 5, stealT: 0, pt: 1, pc: 0, hits: 0, tasi: null, atlaT: 0, yan: 1 }); place(BOT, rnd(-0.6, 0.6), 3.2, -4.5); say('haydutGeldi'); }
 export const haydutVar = () => !!BOT;
 export function stepExtras(dt) {
   const run = T.state === 'run' && !(T.cd > 0);
@@ -442,11 +457,19 @@ export function stepExtras(dt) {
   if (!BOT) { if (run && T.ol.haydut && !chase() && !FIRE.on) { T.nBot -= dt; if (T.nBot <= 0 && CR.some((c) => !c.lost)) { haydutGetir(); } } }
   else if (BOT.outT > 0) { BOT.outT -= dt; BOT.stun = 1; BOT.inp = {}; if (BOT.outT <= 0) BOT.dead = 1; }
   else { const B = BOT, c = CR.filter((c) => !c.lost).sort((a, b) => Math.hypot(a.x - B.P[0], a.z - B.P[2]) - Math.hypot(b.x - B.P[0], b.z - B.P[2]))[0]; B.pt -= dt;
-    let tx = c ? c.x : 3, tz = c ? c.z : B.P[2], near = 0.8;
-    const v = [...players.values()].find((q) => q !== B && !q.seat && q.dead <= 0 && Math.hypot(q.P[0] - B.P[0], q.P[2] - B.P[2]) < 1.1);
-    if (v && B.pt <= 0.5) { tx = v.P[0]; tz = v.P[2]; near = 0.3; if (B.pt <= 0) { B.pc++; B.pt = HAYDUT_ARA; } }
-    const dx = tx - B.P[0], dz = tz - B.P[2], d = Math.hypot(dx, dz) || 1; B.inp = { mx: d > near ? dx / d : dx / d * 0.05, mz: d > near ? dz / d : dz / d * 0.05, p: B.pc };
-    if (c && Math.hypot(c.x - B.P[0], c.z - B.P[2]) < 1.0 && B.stun <= 0) { B.stealT += dt; if (B.stealT > 7) { B.stealT = 0; loseCrate(c, 'sandikAtti'); } } else B.stealT = Math.max(0, B.stealT - dt);
+    if (B.tasi && B.tasi.lost) B.tasi = null;
+    if (B.tasi) haydutTasi(B, dt); // sandığı kaldırdı: yavaş yavaş kenara götürür, atlamaya çalışır
+    else {
+      let tx = c ? c.x : 3, tz = c ? c.z : B.P[2], near = 0.8;
+      const v = [...players.values()].find((q) => q !== B && !q.seat && q.dead <= 0 && Math.hypot(q.P[0] - B.P[0], q.P[2] - B.P[2]) < 1.1);
+      if (v && B.pt <= 0.5) { tx = v.P[0]; tz = v.P[2]; near = 0.3; if (B.pt <= 0) { B.pc++; B.pt = HAYDUT_ARA; } }
+      const dx = tx - B.P[0], dz = tz - B.P[2], d = Math.hypot(dx, dz) || 1; B.inp = { mx: d > near ? dx / d : dx / d * 0.05, mz: d > near ? dz / d : dz / d * 0.05, p: B.pc };
+      // sandığın başında bir süre kimse onu durdurmazsa sandığı kaldırır
+      if (c && Math.hypot(c.x - B.P[0], c.z - B.P[2]) < 1.0 && B.stun <= 0) {
+        B.stealT += dt;
+        if (B.stealT > HAYDUT_KALDIR && !tutan(c)) { B.stealT = 0; B.tasi = c; B.atlaT = 0; B.yan = Math.sign(c.x || Math.random() - 0.5); say('haydutKaldirdi'); }
+      } else B.stealT = Math.max(0, B.stealT - dt);
+    }
     if (T.ol.erzak && B.stun <= 0 && erzakVar() > 0) { B.erzT = (B.erzT || 0) + dt; if (B.erzT > 9) { B.erzT = 0; const L = ['et', 'portakal', 'muz'].filter((k) => T.erzak[k] > 0), k = L[(Math.random() * L.length) | 0]; T.erzak[k] = Math.max(0, T.erzak[k] - 2); say('erzakCaldi'); } } } // haydut erzak da çalar
 }
 // Seyirci yardımcısı (takip eden) tavanda polisi daha az yıpratır: tek takipçi yetmez, birkaç kişi gerekir (2026-12-18).
