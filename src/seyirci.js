@@ -179,7 +179,7 @@ const varMi = (k, liste) => k.some((w) => liste.some((l) => tekle(l) === w));
 const SEZ_KELIME = ['şezlong', 'sezlong', 'şezlon', 'sezlon', 'chair', 'sunbed'];
 // "benzin": yazan her seyirci depoya %BENZIN_YORUM ekler (güvenli kipte beğeni benzin vermediği için; 2026-12-18).
 // Aynı seyirci BENZIN_ARA sn'de bir: tek kişi art arda yazıp depoyu dolduramasın. Seslendirilmez (çok sık gelir).
-const BENZIN_KELIME = ['benzin', 'fuel', 'gas'], BENZIN_YORUM = 2, BENZIN_ARA = 3;
+const BENZIN_KELIME = ['benzin', 'fuel', 'gas'], BENZIN_YORUM = 5, BENZIN_ARA = 2; // 2026-12-18: %2 / 3 sn yavaş kaldı
 const benzinSon = new Map(); // seyirci adı → son "benzin" yorumunun zamanı (T.t)
 function benzinYorum(nick) {
   if (T.cd > 0) return;
