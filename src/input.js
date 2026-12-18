@@ -35,19 +35,39 @@ const cevir = (dx, dy, k) => {
   if (!ui.fpAktif && ui.uzakAktif) { ui.orbY -= dx * k; ui.orbP = clamp(ui.orbP + dy * k, -0.55, 0.6); return; } // uzak kamera: kamyonun çevresinde döner
   ui.bakis -= dx * k; ui.egim = clamp(ui.egim - dy * k, -1.2, 1.0);
 };
-ren.domElement.addEventListener('click', () => { if (((ui.kamera && ui.fpAktif) || ui.koltukAktif || ui.uzakAktif) && !TOUCH && !document.pointerLockElement) { fareSus(); ren.domElement.requestPointerLock?.(); } });
+ren.domElement.addEventListener('click', () => { if (((ui.kamera && ui.fpAktif) || ui.koltukAktif) && !TOUCH && !document.pointerLockElement) { fareSus(); ren.domElement.requestPointerLock?.(); } });
 // fare kilitli değilken de (ör. kilit reddedildiyse) oyun alanında fareyi oynatmak bakışı çevirir
 addEventListener('mousemove', (e) => {
-  if (!ui.fpAktif && !ui.koltukAktif && !(ui.uzakAktif && document.pointerLockElement === ren.domElement)) return; // uzak kamera yalnız fare kilitliyken döner (tıkla)
+  if (!ui.fpAktif && !ui.koltukAktif && !(ui.uzakAktif && ui.kamSur)) return; // uzak kamera yalnız fareye basılı tutup sürüklerken döner
   let dx = e.movementX || (FARE.x === null ? 0 : e.clientX - FARE.x), dy = e.movementY || (FARE.y === null ? 0 : e.clientY - FARE.y); FARE.x = e.clientX; FARE.y = e.clientY; // movementX gelmezse konum farkı
   if (performance.now() < FARE.sus) return; // fare kilitlenirken tarayıcı sahte büyük hareketler yollar: kısa süre yok say
   if (Math.abs(dx) > 250 || Math.abs(dy) > 250) return; // imleç ışınlanması gibi sahte sıçramalar
   const t = e.target; if (document.pointerLockElement !== ren.domElement && t && t.closest && t.closest('button, b, input, select, label, .panel:not(.kapali), #telsiz')) return; // kilitsizken düğme ve panellerin üstünde bakış dönmez
   cevir(dx, dy, 0.0025);
 });
+// Uzak (sabit takip) kamera: fareye basılı tutup sürükleyince kamyonun çevresinde döner, tekerlek yakınlaştırır.
+// Sürüklerken fare kilitlenir (imleç ekran kenarına takılmaz, tam tur dönülür). Bırakınca kamera yavaşça
+// normal yerine döner (hud.js kamDon); tekerlekle yakınlaştırma da ZOOM_BEKLE ms sonra geri döner.
+export const ZOOM_EN_YAKIN = 0.4, ZOOM_EN_UZAK = 2.5, ZOOM_BEKLE = 1500;
+ren.domElement.addEventListener('mousedown', () => {
+  if (!ui.uzakAktif || ui.fpAktif || ui.koltukAktif || TOUCH) return;
+  ui.kamSur = true; fareSus(100); // sürükleme hemen başlasın (kilitlenirken gelen sahte sıçramalar 250 px süzgecine de takılır)
+  try { ren.domElement.requestPointerLock?.(); } catch (e) {}
+});
+addEventListener('mouseup', () => {
+  if (!ui.kamSur) return;
+  ui.kamSur = false;
+  if (document.pointerLockElement === ren.domElement) document.exitPointerLock();
+});
+ren.domElement.addEventListener('wheel', (e) => {
+  if (!ui.uzakAktif || ui.fpAktif || ui.koltukAktif) return;
+  e.preventDefault();
+  ui.kamZoom = clamp(ui.kamZoom * Math.exp(e.deltaY * 0.0012), ZOOM_EN_YAKIN, ZOOM_EN_UZAK); // aşağı: uzaklaşır, yukarı: yaklaşır
+  ui.kamTeker = performance.now();
+}, { passive: false });
 const FARE = { x: null, y: null, sus: 0 };
-const fareSus = () => { FARE.sus = performance.now() + 250; FARE.x = FARE.y = null; };
-document.addEventListener('pointerlockchange', fareSus);
+const fareSus = (ms = 250) => { FARE.sus = performance.now() + ms; FARE.x = FARE.y = null; };
+document.addEventListener('pointerlockchange', () => fareSus(ui.kamSur ? 100 : 250));
 { let son = null; // dokunmatik: joystick ve tuşlar dışında ekranı kaydırmak bakışı çevirir
   ren.domElement.addEventListener('touchstart', (e) => { const t = e.changedTouches[0]; son = { id: t.identifier, x: t.clientX, y: t.clientY }; }, { passive: true });
   ren.domElement.addEventListener('touchmove', (e) => { if (!son || (!ui.kamera && !ui.koltukAktif && !ui.uzakAktif)) return; for (const t of e.changedTouches) if (t.identifier === son.id) { cevir(t.clientX - son.x, t.clientY - son.y, 0.006); son.x = t.clientX; son.y = t.clientY; } }, { passive: true });

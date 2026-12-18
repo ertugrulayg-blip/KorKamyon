@@ -55,6 +55,17 @@ const PORT = 8791, OUT = path.join(__dirname, 'out'); fs.mkdirSync(OUT, { recurs
     ok('sol üstte gidilen km ve rekor yazar', await olana(() => { const k = document.getElementById('km'); return k.style.display === 'block' && /km/.test(k.children[0].textContent) && /2,00 km|2.00 km/.test(k.children[1].textContent); }), await ev(() => { const k = document.getElementById('km'); return k.style.display + ' / ' + k.textContent + ' / rk=' + G.oyun.rekor + ' tp=' + G.V.T.tp; }));
     await ev(() => { G.oyun.rekor = Math.round(G.V.T.tp) + 40; }); ok('rekora az kalınca "kaldı" yazar', await olana(() => /kaldı|to the record/.test(document.querySelector('#km .r').textContent) || G.T.yeniRekor));
     ok('rekor geçilince YENİ REKOR yazar', await olana(() => G.T.yeniRekor && document.getElementById('km').classList.contains('yeni'), 45000), await ev(() => 'v=' + G.T.v.toFixed(1) + ' tp=' + G.V.T.tp + ' rk=' + G.oyun.rekor + ' s=' + G.T.state + ' sn=' + G.T.sonsuz));
+    { // uzak kamera: basılı sürükleyince döner, tekerlek yakınlaştırır, bırakınca normal yerine döner
+      await ev(() => { G.ui.orbY = G.ui.orbP = 0; G.ui.kamZoom = 1; G.ren.domElement.requestPointerLock = () => {}; }); // başsız tarayıcıda kilitliyken fare hareketi 0 gelir: kilitsiz yol denenir
+      await p.mouse.move(170, 420); await p.mouse.down(); await bekle(200); for (let i = 1; i <= 8; i++) { await p.mouse.move(170 + i * 20, 420); await bekle(30); }
+      const don = await ev(() => G.ui.kamSur && Math.abs(G.ui.orbY) > 0.05);
+      await p.mouse.wheel(0, -400); await bekle(100); const yakin = await ev(() => G.ui.kamZoom < 0.9);
+      await p.mouse.up(); ok('kamera fareyle sürüklenince döner, tekerlekle yaklaşır', don && yakin, await ev(() => G.ui.orbY.toFixed(2) + ' z=' + G.ui.kamZoom.toFixed(2)));
+      await ev(() => { delete G.ren.domElement.requestPointerLock; });
+      ok('fare bırakılınca kamera normal yerine döner', await olana(() => !G.ui.kamSur && G.ui.orbY === 0 && G.ui.kamZoom === 1, 8000), await ev(() => G.ui.orbY.toFixed(3) + ' z=' + G.ui.kamZoom.toFixed(3)));
+    }
+    ok('seslendirmede uzun ad kısalır, küfürlü ad okunmaz', await ev(async () => { const k = await import('/src/konus.js'); return k.okunurAd('Abdülaziz Ali') === 'Abdül' && k.okunurAd('hard 012') === 'hard' && ['Biri', 'Someone'].includes(k.okunurAd('Ali_amk')) && ['Biri', 'Someone'].includes(k.okunurAd('AQQ34')) && k.okunurAd('kaşıkçı') === 'kaşıkçı'; }));
+    ok('yayında kamyon ekranın soluna yaslanır', await olana(() => G.kamera.view && G.kamera.view.enabled && G.kamera.view.offsetX > 0));
     ok('yayında kalp ve hediye listesi görünür', await olana(() => getComputedStyle(document.getElementById('kalpDoldur')).display !== 'none' && document.querySelectorAll('#hediyeler .sat').length > 4));
     await sabit(); await ev(() => G.seyirci.yorum('Yardimsever', 'yardım edin')); ok('yorumla yardımcı gelir', await olana(() => G.seyirci.yardimcilar().some((h) => h.name === 'Yardimsever')));
     await ev(() => G.seyirci.yorum('Salli', 'SALINCAK!')); ok('yorumla salıncağa binilir ve sallanır', await olana(() => G.seyirci.yardimcilar().some((h) => h.name === 'Salli' && h.sal) && Math.abs(G.T.salA[0]) + Math.abs(G.T.salA[1]) > 0.02, 20000), await ev(() => JSON.stringify(G.seyirci.yardimcilar().map((h) => [h.name, h.sal, h.salHedef]))));

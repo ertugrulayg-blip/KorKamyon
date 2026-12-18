@@ -19,7 +19,7 @@ const sunucu = http.createServer((q, r) => {
 });
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
-  session.defaultSession.setPermissionRequestHandler((wc, izin, cb) => cb(izin === 'media')); // sesli sohbet için mikrofon
+  session.defaultSession.setPermissionRequestHandler((wc, izin, cb) => cb(['media', 'pointerLock', 'fullscreen'].includes(izin))); // mikrofon (sesli sohbet); fare kilidi (kamera tam tur dönsün, imleç ekran kenarına takılmasın); tam ekran
   sunucu.listen(0, '127.0.0.1', () => {
     const dikey = dikeyMi(), olcu = pencereOlcusu(dikey, screen.getPrimaryDisplay().workArea); // ilk açılış dikey (TikTok yayını); son seçim hatırlanır
     const w = new BrowserWindow({ width: olcu.w, height: olcu.h, useContentSize: true, minWidth: olcu.minW, minHeight: 500, backgroundColor: '#101418', title: 'Road Hogs', autoHideMenuBar: true, webPreferences: { contextIsolation: true, nodeIntegration: false, preload: path.join(__dirname, 'preload.cjs'), backgroundThrottling: false } });

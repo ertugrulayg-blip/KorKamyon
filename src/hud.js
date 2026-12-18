@@ -10,7 +10,7 @@ import { BACA } from './detail.js';
 import { makeRig, poseRig } from './rig.js';
 import { drawBar, limbV, playerMesh, pm, qY } from './bar.js';
 import { sfx, sm } from './audio.js';
-import { TOUCH, cnt, hostStart, joy, key, tb } from './input.js';
+import { TOUCH, ZOOM_BEKLE, cnt, hostStart, joy, key, tb } from './input.js';
 
 export let rainK = 0; export let hose = null;
 const RK = new THREE.Vector3(); // iskeletin çizilen kalça noktası
@@ -151,7 +151,15 @@ function kovKamera(qz, dt) {
   const y = Math.min(1, dt * 1.2); kovK += (k - kovK) * y; kovZ += (z - kovZ) * y;
   v2.set(KOV_HEDEF[0], KOV_HEDEF[1], kovZ); v1.set(0, KOV_HEDEF[1] + KOV_FARK[1] * kovK, kovZ + KOV_FARK[2] * kovK);
 }
-function orbit() { if (!ui.orbY && !ui.orbP) return; v1.sub(v2); const u = Math.hypot(v1.x, v1.z), el = Math.max(0.12, Math.min(1.35, Math.atan2(v1.y, u) + ui.orbP)), R = v1.length(); v1.set(0, Math.sin(el) * R, -Math.cos(el) * R).applyAxisAngle(UP, ui.orbY).add(v2); }
+function orbit() { const z = ui.kamZoom || 1; if (!ui.orbY && !ui.orbP && z === 1) return; v1.sub(v2); const u = Math.hypot(v1.x, v1.z), el = Math.max(0.12, Math.min(1.35, Math.atan2(v1.y, u) + ui.orbP)), R = v1.length() * z; v1.set(0, Math.sin(el) * R, -Math.cos(el) * R).applyAxisAngle(UP, ui.orbY).add(v2); }
+// Fare bırakılınca uzak kamera normal yerine döner: dönüş en kısa yoldan, yakınlaştırma son tekerlekten ZOOM_BEKLE ms sonra.
+function kamDon(dt) {
+  if (ui.kamSur) return;
+  const k = 1 - Math.exp(-dt * 3.5);
+  ui.orbY = Math.atan2(Math.sin(ui.orbY), Math.cos(ui.orbY)); ui.orbY -= ui.orbY * k; ui.orbP -= ui.orbP * k;
+  if (Math.abs(ui.orbY) < 1e-3) ui.orbY = 0; if (Math.abs(ui.orbP) < 1e-3) ui.orbP = 0;
+  if (performance.now() - ui.kamTeker > ZOOM_BEKLE) { ui.kamZoom += (1 - ui.kamZoom) * k; if (Math.abs(ui.kamZoom - 1) < 1e-3) ui.kamZoom = 1; }
+}
 const DUS = { z: 0, p: new THREE.Vector3() }, EV = new THREE.Vector3(), EY = { tut: 0 }, GOZ = { p: new THREE.Vector3(), hedef: new THREE.Vector3(), ilk: true };
 // Yangın tüpü: tutan kişi yangının yanındayken tüpün ağzından yangına doğru köpük fışkırır
 const KOPUK = Array.from({ length: 48 }, () => { const m = add(scene, SG, new THREE.MeshBasicMaterial({ color: 0xf2f6ff, transparent: true, depthWrite: false }), 0, -9, 0, 0.06); m.visible = false; m.userData = { t: 1, v: new THREE.Vector3() }; return m; });
@@ -416,7 +424,8 @@ export function draw(V, dt) {
   if (!fp) GOZ.ilk = true;
   { const k = !t.du && (kS === 1 || kS === 2) && t.s === 'run' && ui.camMode < 0; if (k && !ui.koltukAktif) ui.sBakis = ui.sEgim = 0; ui.koltukAktif = k; } // koltuğa oturunca baş öne döner
   if (!t.du) DUS.z = 0;
-  if (!fp && !ui.koltukAktif && document.pointerLockElement) document.exitPointerLock();
+  if (!fp && !ui.koltukAktif && !ui.kamSur && document.pointerLockElement) document.exitPointerLock();
+  if (!fp && !ui.koltukAktif) kamDon(dt);
   if (t.du) { // uçurumdan düşüş: kamera yol kenarında sabit kalır, düşen kamyonu izler
     if (!DUS.z) { DUS.z = cT.Z; DUS.p.set(cx(cT.Z) - 15, yH(cT.Z) - 3, cT.Z - 12); } // vadinin üstünde, boşlukta: yamaç ve düşen kamyon birlikte görünür
     pivot.updateMatrixWorld(true); v1.copy(DUS.p); world.localToWorld(v1); v2.set(0, 0.5, -1.5);
@@ -434,7 +443,8 @@ export function draw(V, dt) {
   ui.uzakAktif = t.s === 'run' && !t.du && !fp && !(kS && t.s === 'run');
   if (HARITA && !t.du && !((kS === 1 || kS === 2) && t.s === 'run') && !(fp && ui.kamera === 1)) zeminUstu(v1, v2); // dağda: kamera kayanın içine girmesin
   { const m = t.du ? 'd' : kS === 1 && t.s === 'run' ? 's' : kS === 2 && t.s === 'run' ? 'y' : ch ? 'c' : fp ? (ui.kamera === 1 ? 'b' : 'u') : 'n'; if (m !== camM) { if (camM && (m === 'c' || camM === 'c')) camB = 1.6; camM = m; } const k = camB > 0 ? 0.07 : 1; camB -= dt; if (m === 's' || m === 'y' || m === 'b' || m === 'u' || m === 'd') { camP.copy(v1); camL.copy(v2); } camP.lerp(v1, k); camL.lerp(v2, k); if (t.du) cam.up.set(0, 1, 0).applyQuaternion(pivot.quaternion); else cam.up.set(0, 1, 0); /* düşerken ufuk dünyaya göre düz kalsın */ cam.position.copy(camP); cam.lookAt(camL);
-    const fv = innerWidth < innerHeight ? (m === 'n' ? FOV_DIK_YAKIN : FOV_DIK) : FOV_YATAY; if (Math.abs(cam.fov - fv) > 0.05) { cam.fov += (fv - cam.fov) * Math.min(1, dt * 3); cam.updateProjectionMatrix(); } } // kasaya bakarken dar açı (yakın), kovalamacada geniş
+    const fv = innerWidth < innerHeight ? (m === 'n' ? FOV_DIK_YAKIN : FOV_DIK) : FOV_YATAY; if (Math.abs(cam.fov - fv) > 0.05) { cam.fov += (fv - cam.fov) * Math.min(1, dt * 3); cam.updateProjectionMatrix(); } // kasaya bakarken dar açı (yakın), kovalamacada geniş
+    kadrajKaydir(m, dt); }
   // koltuk fırlatma: koltuk yerinden fırlar, takla atar, birkaç saniye sonra yerine düşer
   for (const s of [1, 2]) { const g = koltuk[s], u = g.userData, e = t.ej ? t.ej[s] : 0;
     if (u.son === undefined) u.son = e; if (e !== u.son) { u.son = e; u.t = 0; }
@@ -521,4 +531,16 @@ export function draw(V, dt) {
   const hp = Math.max(0, 100 - t.dm.reduce((a, b) => a + b, 0)), sl = me && me.st && t.s === 'run' && !t.cd ? me.st : 0, h = DIL + (me ? me.pu : 0) + rol + af + gv + hp + sl + t.ht + V.cr.join() + Math.round(t.f) + Math.round(t.Z / 10) + Math.round((t.tp || 0) / 10) + Math.round(t.v) + (me ? me.cn : 0) + t.gr + t.tk + (t.ez || []).join() + t.dr;
   if (h !== lastHud) { lastHud = h; $('rol').innerHTML = (TOUCH ? rol.split('<br>').slice(0, 2).join('<br>') : rol) + (sl ? `<br><span style="color:${sl <= 15 ? '#ff5a5f' : '#ffe14d'}">${L('koltukSure', ((sl / 60) | 0) + ':' + String(sl % 60).padStart(2, '0'))}</span>` : '') + (TOUCH ? '' : '<br>' + L('muzikTus')); $('afis').innerHTML = af; $('gorev').innerHTML = gv; $('afis').className = t.s === 'lobby' ? 'alt' : t.s !== 'run' || t.cd ? 'orta' : ''; $('yakit').firstChild.style.width = t.f + '%'; $('yakit').firstChild.style.background = t.f < 25 ? '#ff5a5f' : t.f < 50 ? '#ffd23f' : '#7bd389'; $('yakit').lastChild.textContent = L('yakitYazi', Math.round(t.f)); $('yakit').classList.toggle('az', t.f < 25 && t.s === 'run'); $('can').lastChild.textContent = L('canYazi', Math.round(hp)); $('can').firstChild.style.width = hp + '%'; $('can').firstChild.style.background = hp < 35 ? '#ff5a5f' : '#3fa7ff'; $('oda').textContent = L('oda') + ' ' + net.odaKodu; }
 }
-export const fit = () => { ren.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.fov = innerWidth < innerHeight ? FOV_DIK : FOV_YATAY; cam.updateProjectionMatrix(); }; addEventListener('resize', fit); fit();
+// Yayında kamyon ekranın soluna yaslanır, sağdaki yazılara (hediye listesi, kalp, yakıt) yer kalır (2026-12-18).
+// Kamera yerinden oynamaz: yalnız görüntünün kadrajı kayar (setViewOffset). Birinci şahısta ve koltukta kaymaz.
+const YAYIN_KAYMA = 0.13; // ekran genişliğinin oranı
+let kayma = 0;
+function kadrajKaydir(m, dt) {
+  const hedef = document.body.classList.contains('yayin') && (m === 'n' || m === 'c') ? YAYIN_KAYMA : 0;
+  const yeni = Math.abs(hedef - kayma) < 1e-3 ? hedef : kayma + (hedef - kayma) * Math.min(1, dt * 3);
+  if (yeni === kayma && (yeni === 0) === !cam.view?.enabled) return;
+  kayma = yeni;
+  const W = innerWidth, H = innerHeight;
+  if (kayma) cam.setViewOffset(W, H, kayma * W, 0, W, H); else cam.clearViewOffset();
+}
+export const fit = () => { ren.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.fov = innerWidth < innerHeight ? FOV_DIK : FOV_YATAY; cam.updateProjectionMatrix(); if (kayma) cam.setViewOffset(innerWidth, innerHeight, kayma * innerWidth, 0, innerWidth, innerHeight); }; addEventListener('resize', fit); fit();

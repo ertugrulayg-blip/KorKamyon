@@ -45,8 +45,8 @@
   #hediyeler .sat i{font-style:normal;font-size:19px;width:24px;text-align:center}
   #hediyeler .sat span{flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #hediyeler .sat b{color:#ffe14d;white-space:nowrap}
-  body.yayin #kalpDoldur{display:flex}body.yayin #hediyeler{display:block;zoom:.55} /* hediye listesi yayında yarı boy (2026-12-16) */
-  body.yayin #yakit,body.yayin #can,body.yayin #kalpDoldur{zoom:.5} /* kalp, yakıt ve kamyon çubukları yayında yarı boy (2026-12-16) */
+  body.yayin #kalpDoldur{display:flex}body.yayin #hediyeler{display:block;zoom:.825} /* hediye listesi yayında küçük (2026-12-16: .55; 2026-12-18: 1,5 katı) */
+  body.yayin #yakit,body.yayin #can,body.yayin #kalpDoldur{zoom:.75} /* kalp, yakıt ve kamyon çubukları yayında küçük (2026-12-16: .5; 2026-12-18: 1,5 katı) */
   #yakit{width:260px;height:30px}#yakit b{font-size:17px}
   #yakit.az{border-color:#ff5a5f;animation:yakitAz .7s infinite alternate}@keyframes yakitAz{to{box-shadow:0 0 16px 4px #ff5a5f}}
   #afis{position:absolute;left:0;right:0;top:22%;text-align:center;font-size:26px;font-weight:900}
@@ -284,6 +284,6 @@
     <b data-k="s" class="kucuk" data-t="b_kalk"></b><b data-k="t" class="kucuk" data-t="b_tanker"></b><b data-k="u" class="kucuk" data-t="b_kol"></b><b data-k="sp" class="kucuk" data-t="b_pompa"></b>
   </div>
 </div>
-<script type="module" src="src/main.js?v=105"></script>
+<script type="module" src="src/main.js?v=106"></script>
 </body>
 </html>

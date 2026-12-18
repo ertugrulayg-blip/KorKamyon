@@ -220,6 +220,16 @@ Neden: oyun telefonda dikey izleniyor; çok yazı ve uzak kamera seyircinin ne o
 - Sahibi oyun penceresini alta alınca oyun sürüyor ama yayındaki görüntü donuyordu: Windows küçültülmüş pencereyi hiç çizmez. Masaüstü sürümünde küçültme düğmesi artık pencereyi küçültmez, öteki pencerelerin arkasına yollar.
 - Chromium'un arkadaki/üstü kapalı pencereyi çizmeyi bırakması da kapatıldı; LIVE Studio'nun yakaladığı görüntü akmaya devam eder. Windows'ta deneme sahibinde.
 
+### 2026-12-18 — Kamera fareyle, yazılar büyüdü
+- Sağ üstteki hediye listesi, kalp, yakıt ve kamyon çubukları 1,5 katı (sahibinin isteği). Büyüyünce kamyonun üstüne bindiği için yayında kamyon ekranın soluna yaslandı (görüntü genişliğinin %13'ü kadar).
+- Sabit takip kamerası fareye basılı tutup sürükleyince kamyonun çevresinde döner, tekerlekle yaklaşır/uzaklaşır; fare bırakılınca (yakınlaştırma 1,5 sn sonra) yavaşça normal yerine döner. Sürüklerken fare kilitlenir: tam tur dönülür.
+- Masaüstünde fare ekran kenarına takılıyordu: Electron fare kilidi iznini reddediyordu (yalnız mikrofona izin vardı). İzin verildi.
+
+### 2026-12-18 — Seslendirme sadeleşti, oyun biraz zorlaştı
+- Sıradan olaylar artık okunmuyor: yardımcı geldi, görevini bitirdi, şezlongdan kalktı, şezlong sırası, boşa paylaşım. Seyircinin yaptıkları (hediye, takip, paylaşım, bela, kurtarış) ve kalplerin etkisi (yangını söndürdü vb.) okunuyor.
+- Ad okunurken kısalır: ilk parça ("Abdülaziz Ali" → "Abdül", "hard 012" → "hard"); 8 harften uzunsa ilk 5 harf. Küfürlü adlar (aq, mk, amk vb.) okunmaz, "Biri" denir. Kafadaki ad etiketi değişmedi.
+- Heyecan için kamyon hasarı ve benzin harcaması 1,5 katı (`HASAR_CARPAN` 0,525, `YAKIT_CARPAN` 0,75). İzleyici çarpanı (en çok 2 kat) bunun üstüne gelir.
+
 ## Açık kararlar
 - **İsim:** "Road Hogs" kalıcı mı; marka/Steam araması sahibinde.
 - **Fiyat ve çıkış biçimi:** erken erişim mi, tam sürüm mü.
