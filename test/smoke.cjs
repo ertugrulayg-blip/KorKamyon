@@ -29,6 +29,16 @@ const PORT = 8791, OUT = path.join(__dirname, 'out'); fs.mkdirSync(OUT, { recurs
     await ev(() => { G.T.nFire = 0; }); await bekle(600); ok('yangın çıktı', await olana(() => G.FIRE.on)); await ev(() => { G.FIRE.hp = 0.1; G.EX.holder = 'ben'; G.EX.p = [G.FIRE.x, 1.8, G.FIRE.z]; G.players.get('ben').inp.g = 1; });
     await ev(() => { G.FIRE.on = false; G.T.nFire = 999; G.T.nBot = 0; }); await bekle(1500); ok('haydut geldi', await olana(() => !!G.BOT));
     for (let i = 0; i < 4; i++) { await ev(() => { G.place(G.BOT, 0, 1.9, -3.5); G.hitPlayer(G.players.get('ben'), G.BOT, 1, 0); }); await bekle(700); } ok('haydut dört şaplağa dayanır', await ev(() => !!G.BOT && !(G.BOT.outT > 0))); await ev(() => G.BOT && G.hitPlayer(G.players.get('ben'), G.BOT, 1, 0)); await bekle(2500); ok('beşinci şaplakta haydut gitti', await olana(() => !G.BOT)); await sabit();
+    // haydut sandığı kaldırır, çok yavaş kenara götürür; vurulunca bırakır; vurulmazsa sandıkla atlayıp kaçar
+    await ev(() => { G.T.nBot = 0; }); ok('haydut yine geldi', await olana(() => !!G.BOT)); await ev(() => { G.T.nBot = 999; });
+    await ev(() => { const c = G.CR.find((c) => !c.lost); G.place(G.BOT, c.x - 0.6, 1.9, c.z); G.BOT.stealT = 2.9; });
+    ok('haydut sandığı kaldırır', await olana(() => G.BOT && G.BOT.tasi && G.BOT.tasi.lift > 0.2, 8000));
+    { const x0 = await ev(() => G.BOT.P[0]); await bekle(1000); const x1 = await ev(() => G.BOT.P[0]); ok('sandıkla çok yavaş yürür', Math.abs(x1 - x0) < 1.2, 'yol=' + Math.abs(x1 - x0).toFixed(2) + ' m/sn'); }
+    await ev(() => G.hitPlayer(G.players.get('ben'), G.BOT, 1, 0)); ok('vurulunca sandığı bırakır', await ev(() => G.BOT && !G.BOT.tasi));
+    { const once = await ev(() => G.CR.filter((c) => c.lost).length);
+      await ev(() => { const c = G.CR.find((c) => !c.lost); G.place(G.BOT, c.x - 0.6, 1.9, c.z); G.BOT.stealT = 2.9; G.BOT.stun = 0; });
+      ok('vurulmazsa sandıkla atlayıp kaçar', await olana(() => !G.BOT, 30000) && (await ev(() => G.CR.filter((c) => c.lost).length)) === once + 1); }
+    await sabit();
     await ev(() => { G.T.heat = 99.9; }); await bekle(800); ok('hararetten motor stop etti', await olana(() => G.T.stall)); await sabit(); await ev(() => { G.T.stall = false; });
     await ev(() => { const T = G.T; G.PC.used = []; T.Z = 370; T.X = G.cx(370); T.th = Math.atan2(G.cx(371) - G.cx(369), 2); T.phi = 0; T.v = 9; T.polisZorla = true; }); for (let i = 0; i < 30 && !(await ev(() => G.PC.st === 2)); i++) await bekle(500); ok('yavaş geçse de polis kovalıyor', await olana(() => G.PC.st === 2), await ev(() => 'st=' + G.PC.st)); await shot('3-polis');
     await ev(() => G.pourOil(G.players.get('ben'))); await bekle(500); ok('yağda polis kaydı', await olana(() => G.PC.slip > 0 && G.PC.hp < 100)); await ev(() => { G.PC.hp = 0; }); await bekle(4500); ok('polis saf dışı', await olana(() => G.PC.st === 3 || G.PC.st === 0));
@@ -107,7 +117,11 @@ const PORT = 8791, OUT = path.join(__dirname, 'out'); fs.mkdirSync(OUT, { recurs
     await ev(() => { G.seyirci.balonSifirla(); G.T.flat = [1, 0, 0, 0]; G.FIRE.on = true; G.FIRE.hp = 999; G.seyirci.hediye({ nick: 'Kaos1', ad: 'Rose', id: 5655, adet: 1, elmas: 1 }); });
     ok('belada baloncuk yardım ister (yangın öne geçer)', await olana(() => G.T.tt.balon && G.T.tt.balon[0] === 'b_yangin', 5000)); await bekle(3000);
     ok('ortalık karışıkken gelen karşılanmaz', await ev(() => !window.__balon.some((b) => b.includes('Kaos1'))));
-    await ev(() => { clearInterval(window.__bi); G.FIRE.on = false; G.T.flat = [0, 0, 0, 0]; }); await sabit();
+    await ev(() => { G.FIRE.on = false; G.T.flat = [0, 0, 0, 0]; for (const h of G.seyirci.yardimcilar()) if (h.name === 'Selam1') h.gorevT = 0.01; }); await sabit();
+    await olana(() => !G.seyirci.yardimcilar().some((h) => h.name === 'Selam1') && !G.T.tt.balon, 15000);
+    await ev(() => { window.__balon.length = 0; G.seyirci.hediye({ nick: 'Selam1', ad: 'Rose', id: 5655, adet: 1, elmas: 1 }); G.seyirci.hediye({ nick: 'Yeni3', ad: 'Rose', id: 5655, adet: 1, elmas: 1 }); });
+    ok('ikinci gelişte karşılanmaz, yalnız yeni gelen', await olana(() => { const b = G.T.tt.balon; return !!b && b[0] === 'b_hosgeldin' && b[1] === 'Yeni3'; }, 8000) && await ev(() => !window.__balon.some((b) => b.includes('Selam1'))));
+    await ev(() => { clearInterval(window.__bi); }); await sabit();
     await ev(() => { for (const h of G.seyirci.yardimcilar()) if (h.gorevT > 0) h.gorevT = 0.01; }); ok('görevi biten yardımcı kasadan iner, adı kalmaz', await olana(() => !G.seyirci.yardimcilar().some((h) => !h.name || h.name === 'Seyirci1')));
     await ev(() => { for (let n = 1; n <= 12; n++) G.seyirci.hediye({ nick: 'k' + n, ad: 'Rose', adet: 1, elmas: 1 }); }); ok('kasaya en çok 10 yardımcı gelir', await olana(() => G.seyirci.yardimcilar().filter((h) => h.name).length === 10) && await ev(() => G.seyirci.yardimcilar().length <= 10), await ev(() => G.seyirci.yardimcilar().map((h) => h.name).join(',')));
     ok('yardımcıların bir kısmı kadın gövdeyle gelir (göğüs kemikleri)', await olana(() => { let v = false; G.scene.traverse((o) => { if (o.isBone && o.name === 'LeftBreast') v = true; }); return v; }, 15000));

@@ -265,14 +265,22 @@ const KAOS = 2; // aynı anda bu kadar bela varken karşılama yapılmaz (yangı
 // Önem sırası (büyük olan önce): bela > benzin 20 > lastik > kamyon canı 40 > benzin 50 > rekor > karşılama > boş kasa
 const ONEM = { b_polis: 9, b_yangin: 9, b_haydut: 9, b_benzin20: 8, b_lastik: 7, b_can40: 6, b_benzin50: 5, b_yeniRekor: 4, b_rekorYakin: 4, b_hosgeldin: 3, b_bos: 2 };
 const balon = { t: 0, onem: 0, son: new Map(), aday: [], gelen: [], gelenT: 0, bosT: 0, once: {}, rekorDedi: false };
+// Karşılanan adlar: aynı seyirci yalnız ilk gelişinde karşılanır (oyun açık kaldıkça; yeni oyunda da yeniden karşılanmaz).
+// Set'te arama anlıktır; çok büyümesin diye en eski adlar silinir.
+const KARSILANAN_EN = 5000;
+const karsilanan = new Set();
+function karsilandi(adlar) {
+  for (const n of adlar) { karsilanan.delete(n); karsilanan.add(n); }
+  while (karsilanan.size > KARSILANAN_EN) karsilanan.delete(karsilanan.values().next().value);
+}
 function balonGelen(nick) {
-  if (!nick || nick === '?' || balon.gelen.includes(nick)) return;
+  if (!nick || nick === '?' || karsilanan.has(nick) || balon.gelen.includes(nick)) return;
   balon.gelen.push(nick); balon.gelenT = KARSILA_BEKLE;
 }
 export function balonSifirla() {
   T.tt.balon = null; balon.son.clear(); balon.t = 0; balon.onem = 0; balon.aday.length = 0; balon.gelen.length = 0; balon.bosT = 0; balon.once = {}; balon.rekorDedi = false;
 }
-function balonAday(kod, param = '') { if (!balon.aday.some((a) => a[0] === kod)) balon.aday.push([kod, param, 0]); }
+function balonAday(kod, param = '', adlar = null) { if (!balon.aday.some((a) => a[0] === kod)) balon.aday.push([kod, param, 0, adlar]); }
 // Bu adımda süren durumlar (bir şey yeni başladığında baloncuk çıkar)
 function balonDurum() {
   const can = 100 - T.dmg.reduce((a, b) => a + b, 0);
@@ -296,7 +304,8 @@ function balonAdim(dt, Y) {
   }
   // karşılama: art arda gelenler birlikte; ortalık karışıkken hiç karşılanmaz
   if (balon.gelen.length && (balon.gelenT -= dt) <= 0) {
-    if (!kaosVar(d)) balonAday('b_hosgeldin' + (balon.gelen.length > 1 ? 'Cok' : ''), balon.gelen.slice(0, KARSILA_EN).join(', '));
+    const adlar = balon.gelen.filter((n) => !karsilanan.has(n)).slice(0, KARSILA_EN);
+    if (adlar.length && !kaosVar(d)) balonAday('b_hosgeldin' + (adlar.length > 1 ? 'Cok' : ''), adlar.join(', '), adlar);
     balon.gelen.length = 0;
   }
   // kimse yok: kasada adı yazılı yardımcı kalmadı
@@ -318,6 +327,7 @@ function balonAdim(dt, Y) {
   if (en && (balon.t <= 0 || onemOf(en) > balon.onem)) { // boşta ya da daha önemlisi geldi: hemen değişir
     balon.aday.shift();
     balon.son.set(en[0] + '|' + en[1], T.t);
+    if (en[3]) karsilandi(en[3]); // karşılandı sayılır (kargaşada düşen karşılama sayılmaz: sonraki gelişinde karşılanır)
     balon.t = BALON_SURE; balon.onem = onemOf(en);
     const sahip = [...players.values()].find((p) => !p.yd && !p.bot);
     tt.balon = sahip ? [en[0], en[1], sahip.id] : null;
