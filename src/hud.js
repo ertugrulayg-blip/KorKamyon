@@ -58,7 +58,8 @@ function balonCiz(V) {
       const c = ren.domElement, x = (balonV.x + 1) / 2 * c.clientWidth, y = (1 - balonV.y) / 2 * c.clientHeight;
       el.style.left = Math.round(Math.max(90, Math.min(c.clientWidth - 90, x))) + 'px'; el.style.top = Math.round(Math.max(60, y)) + 'px';
       const ic = b[0] + '|' + b[1] + '|' + DIL;
-      if (el.dataset.ic !== ic) { el.dataset.ic = ic; const f = L(b[0], b[1]); el.textContent = f; el.classList.remove('on'); void el.offsetWidth; } // yeni yazı: yeniden belirir
+      const kod = V.T.tt[8] && L(b[0] + 'G') !== undefined ? b[0] + 'G' : b[0]; // güvenli kip: takip/beğeni/paylaşım istemeyen yazı
+      if (el.dataset.ic !== ic + kod) { el.dataset.ic = ic + kod; const f = L(kod, b[1]); el.textContent = f; el.classList.remove('on'); void el.offsetWidth; } // yeni yazı: yeniden belirir
     }
   }
   if (!goster && el.dataset.ic && !b) el.dataset.ic = '';
@@ -69,17 +70,18 @@ function ttCiz(V) {
   document.body.classList.toggle('yayin', yayin);
   if (!yayin) return;
   $('kalpDoldur').classList.toggle('az', V.T.f < 50); // benzin azaldıkça kalp hızlı atar
-  hediyeListesi();
+  const guv = !!V.T.tt[8]; document.body.classList.toggle('guvenli', guv);
+  hediyeListesi(guv);
 }
 // Sağda hediye / etkileşim listesi: "🌹 Gül  Benzin" gibi satırlar, 4'ü görünür, her HL_ADIM sn'de bir satır yukarı kayar.
 // Satırlar dil.js'te (hd_liste); dil değişince yeniden kurulur.
 const HL_GORUNEN = 4, HL_ADIM = 2.6, HL_SATIR = 30; // görünen satır, kayma aralığı (sn), satır yüksekliği (px, index.html ile aynı)
 const HL = { dil: '', son: 0 };
-function hediyeListesi() {
+function hediyeListesi(guv) {
   const kutu = $('hediyeler'), ic = kutu.firstElementChild;
-  if (HL.dil !== DIL) {
-    HL.dil = DIL; HL.son = performance.now();
-    ic.innerHTML = L('hd_liste').map(([ikon, ad, ne]) => `<div class="sat"><i>${ikon}</i><span>${ad}</span><b>${ne}</b></div>`).join('');
+  if (HL.dil !== DIL + guv) {
+    HL.dil = DIL + guv; HL.son = performance.now();
+    ic.innerHTML = L(guv ? 'hd_listeG' : 'hd_liste').map(([ikon, ad, ne]) => `<div class="sat"><i>${ikon}</i><span>${ad}</span><b>${ne}</b></div>`).join('');
     kutu.style.height = HL_GORUNEN * HL_SATIR + 'px';
   }
   if (performance.now() - HL.son < HL_ADIM * 1000) return;
@@ -399,7 +401,7 @@ export function draw(V, dt) {
   obsMesh.forEach((m, i) => (m.visible = !t.hr && !t.oh.includes(i))); // dağ yolunda düz yolun engelleri yok
   salMesh.forEach((ip, i) => { ip.rotation.x = (t.sa || [])[i] || 0; });
   trampMesh.g.visible = !!t.tr; if (t.tr) trampMesh.minder.position.y = trampMesh.h - t.tr[1] * 0.14; // minder binenin ayağıyla çöker // salıncaklar (açıyı oda sahibi hesaplar)
-  { const el = $('polisIpucu'), on = !!t.tt && ch; if (el.classList.contains('on') !== on) el.classList.toggle('on', on); } // yayında polis kovalarken: takip edenler polise atlar
+  { const el = $('polisIpucu'), on = !!t.tt && ch; if (el.classList.contains('on') !== on) el.classList.toggle('on', on); if (on) { const y = L(t.tt[8] ? 'polisIpucuG' : 'polisIpucu'); if (el.textContent !== y) el.textContent = y; } } // yayında polis kovalarken: takip edenler polise atlar
   engelMesh.forEach((g, i) => { // seyircinin koyduğu engel: üstünde koyanın adı; çarpılınca yana savrulmuş durur
     const e = (t.en || [])[i]; g.visible = !!e && t.s === 'run'; if (!g.visible) return;
     const [x, z, ad, vurdu] = e; g.position.set(x + (vurdu ? 3.2 : 0), 0, z); g.rotation.y = Math.atan2(cx(z + 1) - cx(z), 1) + (vurdu ? 0.7 : 0);

@@ -112,8 +112,21 @@ function ozelHediye(is, nick) {
 const gulMu = (o) => +o.id === 5655 || ['rose', 'gül', 'gul'].includes(kucuk(o.ad));
 // Kalp (beğeni): her kalp biraz yakıt; sayaç dolunca biraz daha benzin ve en çok beğenen yardıma gelir.
 // (2026-12-18'den beri beğeni belayı bitirmez: yangın, haydut, polis, lastik, hasar yardımcıların ve hediyelerin işi.)
+// ---------- güvenli yayın ----------
+// TikTok takip/beğeni/paylaşım karşılığında ödülü "sahte etkileşim" sayıp yayını kısıtladı (2026-12-18).
+// Güvenli kipte (varsayılan açık) takip, beğeni ve paylaşım oyunda hiçbir şey yapmaz, ekranda da istenmez;
+// hediyeler ve yorumlar olduğu gibi çalışır. Polise atlamak yorumla olur ("atla"). Ayarlar → TikTok, localStorage kk-guvenli.
+let guvenliAcik = (() => { try { return localStorage.getItem('kk-guvenli') !== '0'; } catch (e) { return true; } })();
+export const guvenli = () => guvenliAcik;
+export function guvenliKip(acik) {
+  guvenliAcik = !!acik; T.tt.guvenli = guvenliAcik;
+  try { localStorage.setItem('kk-guvenli', guvenliAcik ? '1' : '0'); } catch (e) {}
+}
+T.tt.guvenli = guvenliAcik;
+
 export function kalp(nick, adet = 1) {
   yayinKipi(true);
+  if (guvenliAcik) return; // güvenli kip: beğeni ödülsüz
   if (T.state !== 'run' || T.cd > 0) return;
   adet = Math.max(1, adet | 0); nick = temizAd(nick);
   T.fuel = Math.min(100, T.fuel + adet * KALP_YAKIT);
@@ -131,7 +144,7 @@ function enCokBegenen() {
 }
 export function takip(nick) {
   yayinKipi(true); nick = temizAd(nick); akisEkle('t', nick);
-  if (T.state !== 'run') return;
+  if (T.state !== 'run' || guvenliAcik) return; // güvenli kip: takip ödülsüz
   // takip: polis kovalıyorsa takip edenin yardımcısı polisin tavanına atlar (tek kişi yetmez, birkaç takipçi gerekir).
   // Polis yoksa ya da kasada yer yoksa benzin. (2026-12-18'den beri takip yangını ve haydudu anında bitirmez.)
   if (polisVar() && polisAvcisi(nick)) { say('ttTakipPolisAtla', nick); return; }
@@ -140,7 +153,7 @@ export function takip(nick) {
 }
 export function paylasim(nick) {
   yayinKipi(true); nick = temizAd(nick); akisEkle('p', nick);
-  if (T.state !== 'run') return;
+  if (T.state !== 'run' || guvenliAcik) return; // güvenli kip: paylaşım ödülsüz
   const en = T.dmg.indexOf(Math.max(...T.dmg)); // paylaşım: en hasarlı yer 25 onarılır; hasar yoksa kırık kenar
   if (T.dmg[en] > 0) { T.dmg[en] = Math.max(0, T.dmg[en] - 25); say('ttPaylasim', nick); return; }
   const k = KENAR.find((k) => k.kirik); if (k) { k.kirik = false; k.b.on = true; say('ttPaylasimKenar', nick); return; }
@@ -164,6 +177,15 @@ const tekle = (w) => w.replace(/(.)\1+/g, '$1');
 const kelimeler = (s) => kucuk(s).replace(/\u0307/g, '').split(/[^a-zçğöşüâî0-9]+/).filter(Boolean).map(tekle);
 const varMi = (k, liste) => k.some((w) => liste.some((l) => tekle(l) === w));
 const SEZ_KELIME = ['şezlong', 'sezlong', 'şezlon', 'sezlon', 'chair', 'sunbed'];
+// "atla": polis kovalarken yazanın yardımcısı polisin tavanına atlar (takibin yerine; seyirci başına ATLA_ARA sn'de bir)
+const ATLA_KELIME = ['atla', 'jump'], ATLA_ARA = 20;
+const atlaSon = new Map(); // seyirci adı → son "atla" yorumunun zamanı (T.t)
+function atlaYorum(nick) {
+  if (!polisVar() || T.cd > 0) return;
+  if (T.t - (atlaSon.get(nick) ?? -1e9) < ATLA_ARA) return;
+  atlaSon.set(nick, T.t); if (atlaSon.size > 300) atlaSon.clear();
+  if (polisAvcisi(nick)) say('ttTakipPolisAtla', nick);
+}
 const SAL_KELIME = ['salincak', 'salinca', 'swing'], SAL_SURE = 20; // yorumla salıncağa binen ne kadar sallanır (sn)
 const BELA_KELIME = { // kucuk() biçiminde: ı → i
   yangin: ['yak', 'yangin', 'ateş', 'ates', 'fire', 'burn'],
@@ -189,6 +211,7 @@ export function yorum(nick, metin) {
   }
   if (varMi(k, SAL_KELIME) || k.some((w) => w.startsWith('salinc'))) { salYorum(nick); return; } // "salıncak", "salıncağa"
   if (varMi(k, YARDIM_KELIME) || k.some((w) => w.startsWith('yardim'))) { yorumYardim(nick); return; } // "yardımcı", "yardımaa" da
+  if (varMi(k, ATLA_KELIME) || k.some((w) => w.startsWith('atla'))) { atlaYorum(nick); return; } // "atla", "atlaaa", "atlayın"
   const is = Object.keys(BELA_KELIME).find((b) => varMi(k, BELA_KELIME[b]));
   if (!is || T.tt.belaT > 0 || T.cd > 0 || !belaOlur(is)) return;
   if (is === 'engel') { if (engelKoy(nick)) { T.tt.belaT = BELA_ARA; say('ttEngel', nick); } return; }
