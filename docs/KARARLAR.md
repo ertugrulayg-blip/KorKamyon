@@ -221,7 +221,7 @@ Neden: oyun telefonda dikey izleniyor; çok yazı ve uzak kamera seyircinin ne o
 - Chromium'un arkadaki/üstü kapalı pencereyi çizmeyi bırakması da kapatıldı; LIVE Studio'nun yakaladığı görüntü akmaya devam eder. Windows'ta deneme sahibinde.
 
 ### 2026-12-18 — Kamera fareyle, yazılar büyüdü
-- Sağ üstteki hediye listesi, kalp, yakıt ve kamyon çubukları 1,5 katı (sahibinin isteği).
+- Sağ üstteki hediye listesi, kalp, yakıt ve kamyon çubukları 1,5 katı (sahibinin isteği). Büyüyünce kamyonun üstüne bindiği için yayında kamyon ekranın soluna yaslandı (görüntü genişliğinin %13'ü kadar).
 - Sabit takip kamerası fareye basılı tutup sürükleyince kamyonun çevresinde döner, tekerlekle yaklaşır/uzaklaşır; fare bırakılınca (yakınlaştırma 1,5 sn sonra) yavaşça normal yerine döner. Sürüklerken fare kilitlenir: tam tur dönülür.
 - Masaüstünde fare ekran kenarına takılıyordu: Electron fare kilidi iznini reddediyordu (yalnız mikrofona izin vardı). İzin verildi.
 
