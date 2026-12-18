@@ -127,6 +127,8 @@ const PORT = 8791, OUT = path.join(__dirname, 'out'); fs.mkdirSync(OUT, { recurs
       ok('güvenli kipte takip, beğeni, paylaşım ödülsüz', r[0] <= 40 && r[1] >= 29.9 && r[2] === 0, JSON.stringify(r)); }
     ok('güvenli kipte liste ve kalp takip/beğeni istemez', await olana(() => { const t = document.getElementById('hediyeler').textContent; return document.body.classList.contains('guvenli') && getComputedStyle(document.getElementById('kalpDoldur')).display === 'none' && !/Takip|Follow|Beğeni|Like|Paylaş|Share/.test(t) && /"atla"|"jump"/.test(t); }, 5000), await ev(() => document.getElementById('hediyeler').textContent));
     await ev(() => { G.T.dmg = [0, 0, 0, 0]; Object.assign(G.PC, { st: 2, x: 0, z: -9.4, hp: 100, t: 0, ram: 5, slip: 0 }); G.seyirci.yorum('Atlayan', 'ATLAAA!'); });
+    { const r = await ev(() => { G.T.fuel = 40; G.seyirci.yorum('Pompaci', 'BENZİİN'); G.seyirci.yorum('Pompaci', 'benzin'); G.seyirci.yorum('Diger', 'benzin lazım'); return G.T.fuel; });
+      ok('"benzin" yazan %2 doldurur (kişi başına 3 sn\'de bir)', r > 43.5 && r <= 44, r.toFixed(2)); }
     ok('"atla" yazanın yardımcısı polise atlar', await olana(() => G.seyirci.yardimcilar().some((h) => h.name === 'Atlayan' && h.onPol)));
     ok('güvenli kipte polis ipucu "atla" der', await olana(() => /atla|jump/.test(document.getElementById('polisIpucu').textContent), 3000));
     await ev(() => { G.PC.st = 3; }); await sabit();

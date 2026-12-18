@@ -40,7 +40,7 @@ const S = {
     b_benzin50: 'Beğenin, benzin bitiyor! ⛽', b_benzin20: 'Benzin bitmek üzere!', b_polis: 'Takip edip polisin üstüne atlayın! 🚓',
     b_yangin: 'Yangın var! 🔥', b_haydut: 'Haydut! Vurun şunu! 🥷', b_lastik: 'Lastik patladı!', b_can40: 'Kamyon dağılıyor, paylaşın tamir edelim!',
     b_rekorYakin: 'Rekora az kaldı!', b_yeniRekor: 'YENİ REKOR! 🏆', b_bos: "Kimse yok mu? 'yardım' yazın!",
-    hd_liste: [['🌹', 'Gül', 'Benzin'], ['❤️', 'Beğeni', 'Benzin'], ['🏆', 'En çok beğeni', 'İşçi'], ['🎁', 'Hediye', 'İşçi'], ['💬', '"yardım"', 'İşçi'], ['💬', '"salıncak"', 'Salıncak'], ['🧴', 'Parfüm', 'Tramplen'], ['🕶️', 'Güneş Gözlüğü', 'Şoför+Turbo'], ['➕', 'Takip', 'Polise atla'], ['🫰', 'Parmak Kalp', 'Kurtar'], ['🔁', 'Paylaş', 'Tamir'],
+    hd_liste: [['🌹', 'Gül', 'Benzin'], ['💬', '"benzin"', 'Benzin'], ['❤️', 'Beğeni', 'Benzin'], ['🏆', 'En çok beğeni', 'İşçi'], ['🎁', 'Hediye', 'İşçi'], ['💬', '"yardım"', 'İşçi'], ['💬', '"salıncak"', 'Salıncak'], ['🧴', 'Parfüm', 'Tramplen'], ['🕶️', 'Güneş Gözlüğü', 'Şoför+Turbo'], ['➕', 'Takip', 'Polise atla'], ['🫰', 'Parmak Kalp', 'Kurtar'], ['🔁', 'Paylaş', 'Tamir'],
       ['🍦', 'Dondurma', 'Yangın'], ['🍩', 'Donut', 'Polis'], ['🤝', 'GG', 'Haydut'], ['💬', '"engel"', 'Engel'], ['💬', '"yak"', 'Yangın'], ['💬', '"polis"', 'Polis'], ['💬', '"şezlong"', 'Keyif']],
     ist: { bayilma: (v) => '😵 ' + v + ' bayılma', erzak: (v) => '📦 ' + v + ' erzak', izgara: (v) => '🥩 ' + v + ' ızgara', tahta: (v) => '🔨 ' + v + ' tahta', surus: (v) => '🚚 ' + dk(v) + ' sürüş', yolcu: (v) => '👀 ' + dk(v) + ' yolculuk', temiz: (v) => '🛡 ' + v + ' sn çarpmasız', lastik: (v) => '🛞 ' + v + ' lastik', hasar: (v) => '🔧 ' + v + ' tamir', yangin: (v) => '🔥 ' + v + ' yangın', su: (v) => '🌡 ' + v + ' soğutma', yakit: (v) => '⛽ ' + v + ' yakıt işi', haydut: (v) => '🥷 ' + v + ' haydut', polis: (v) => '🚓 ' + v + ' polis', carpma: (v) => '💥 ' + v + ' çarpma', dusme: (v) => '🤕 ' + v + ' düşme', firlama: (v) => '🪑 ' + v + ' fırlama', ceza: (v) => '🚨 ' + v + ' hız cezası' },
     acik: 'Açık', kapali: 'Kapalı',
@@ -141,7 +141,7 @@ const S = {
     b_benzin50: 'Like it, we are running out of fuel! ⛽', b_benzin20: 'Almost out of fuel!', b_polis: 'Follow and jump on the cop car! 🚓',
     b_yangin: 'Fire! 🔥', b_haydut: 'Bandit! Hit him! 🥷', b_lastik: 'Flat tire!', b_can40: 'The truck is falling apart, share so we can fix it!',
     b_rekorYakin: 'The record is close!', b_yeniRekor: 'NEW RECORD! 🏆', b_bos: "Anyone there? Type 'help'!",
-    hd_liste: [['🌹', 'Rose', 'Fuel'], ['❤️', 'Like', 'Fuel'], ['🏆', 'Top liker', 'Helper'], ['🎁', 'Gift', 'Helper'], ['💬', '"help"', 'Helper'], ['💬', '"swing"', 'Swing'], ['🧴', 'Perfume', 'Trampoline'], ['🕶️', 'Sunglasses', 'Driver+Turbo'], ['➕', 'Follow', 'Jump the cops'], ['🫰', 'Finger Heart', 'Rescue'], ['🔁', 'Share', 'Repair'],
+    hd_liste: [['🌹', 'Rose', 'Fuel'], ['💬', '"fuel"', 'Fuel'], ['❤️', 'Like', 'Fuel'], ['🏆', 'Top liker', 'Helper'], ['🎁', 'Gift', 'Helper'], ['💬', '"help"', 'Helper'], ['💬', '"swing"', 'Swing'], ['🧴', 'Perfume', 'Trampoline'], ['🕶️', 'Sunglasses', 'Driver+Turbo'], ['➕', 'Follow', 'Jump the cops'], ['🫰', 'Finger Heart', 'Rescue'], ['🔁', 'Share', 'Repair'],
       ['🍦', 'Ice Cream', 'Fire'], ['🍩', 'Donut', 'Police'], ['🤝', 'GG', 'Bandit'], ['💬', '"block"', 'Roadblock'], ['💬', '"fire"', 'Fire'], ['💬', '"police"', 'Police'], ['💬', '"chair"', 'Chill']],
     ist: { bayilma: (v) => '😵 ' + v + ' knockouts', erzak: (v) => '📦 ' + v + ' supplies', izgara: (v) => '🥩 ' + v + ' grilled', tahta: (v) => '🔨 ' + v + ' planks', surus: (v) => '🚚 ' + dk(v) + ' driving', yolcu: (v) => '👀 ' + dk(v) + ' navigating', temiz: (v) => '🛡 ' + v + ' s crash-free', lastik: (v) => '🛞 ' + v + ' tyres', hasar: (v) => '🔧 ' + v + ' repairs', yangin: (v) => '🔥 ' + v + ' fires', su: (v) => '🌡 ' + v + ' cool-downs', yakit: (v) => '⛽ ' + v + ' refuel jobs', haydut: (v) => '🥷 ' + v + ' bandits', polis: (v) => '🚓 ' + v + ' police hits', carpma: (v) => '💥 ' + v + ' crashes', dusme: (v) => '🤕 ' + v + ' falls', firlama: (v) => '🪑 ' + v + ' ejections', ceza: (v) => '🚨 ' + v + ' speeding' },
     acik: 'On', kapali: 'Off',
@@ -221,11 +221,11 @@ function buyuk(s) { return s[0].toLocaleUpperCase(DIL === 'tr' ? 'tr' : 'en') + 
   const ODULLU = ['❤️', '🏆', '➕', '🔁']; // beğeni, en çok beğeni, takip, paylaşım satırları
   const G = {
     tr: { atla: ['💬', '"atla"', 'Polise atla'], polisIpucuG: '🚓 "atla" yaz → polis arabasına atla!',
-      b_benzin50G: 'Benzin azalıyor! ⛽', b_polisG: "Polis! 'atla' yazın, üstüne atlayalım! 🚓", b_can40G: 'Kamyon dağılıyor!',
+      b_benzin50G: "Benzin azalıyor! 'benzin' yazın ⛽", b_benzin20G: "Benzin bitiyor! 'benzin' yazın!", b_polisG: "Polis! 'atla' yazın, üstüne atlayalım! 🚓", b_can40G: 'Kamyon dağılıyor!',
       guvenliBaslik: 'Güvenli yayın', guvenliAcik: 'Açık', guvenliKapali: 'Kapalı',
       guvenliNot: 'Açıkken takip, beğeni ve paylaşım oyunda bir şey yapmaz ve ekranda istenmez (TikTok bunları ödüle bağlamayı "sahte etkileşim" sayıp yayını kısıtlıyor). Hediyeler ve yorumlar çalışır; polise "atla" yorumuyla atlanır.' },
     en: { atla: ['💬', '"jump"', 'Jump the cops'], polisIpucuG: '🚓 Type "jump" → jump on the police car!',
-      b_benzin50G: 'Fuel is getting low! ⛽', b_polisG: "Cops! Type 'jump' and let's land on them! 🚓", b_can40G: 'The truck is falling apart!',
+      b_benzin50G: "Fuel is getting low! Type 'fuel' ⛽", b_benzin20G: "Almost out of fuel! Type 'fuel'!", b_polisG: "Cops! Type 'jump' and let's land on them! 🚓", b_can40G: 'The truck is falling apart!',
       guvenliBaslik: 'Safe stream', guvenliAcik: 'On', guvenliKapali: 'Off',
       guvenliNot: 'When on, follows, likes and shares do nothing in the game and are never asked for on screen (TikTok restricts streams that reward them as "fake engagement"). Gifts and comments still work; type "jump" to jump on the cops.' },
   };

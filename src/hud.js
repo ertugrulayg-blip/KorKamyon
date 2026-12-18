@@ -73,9 +73,9 @@ function ttCiz(V) {
   const guv = !!V.T.tt[8]; document.body.classList.toggle('guvenli', guv);
   hediyeListesi(guv);
 }
-// Sağda hediye / etkileşim listesi: "🌹 Gül  Benzin" gibi satırlar, 4'ü görünür, her HL_ADIM sn'de bir satır yukarı kayar.
+// Sağda hediye / etkileşim listesi: "🌹 Gül  Benzin" gibi satırlar, 7'si görünür, her HL_ADIM sn'de bir satır yukarı kayar.
 // Satırlar dil.js'te (hd_liste); dil değişince yeniden kurulur.
-const HL_GORUNEN = 4, HL_ADIM = 2.6, HL_SATIR = 30; // görünen satır, kayma aralığı (sn), satır yüksekliği (px, index.html ile aynı)
+const HL_GORUNEN = 7, HL_ADIM = 2.6, HL_SATIR = 30; // görünen satır (2026-12-18: 4 → 7), kayma aralığı (sn), satır yüksekliği (px, index.html ile aynı)
 const HL = { dil: '', son: 0 };
 function hediyeListesi(guv) {
   const kutu = $('hediyeler'), ic = kutu.firstElementChild;
