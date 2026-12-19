@@ -246,7 +246,7 @@ Neden: oyun telefonda dikey izleniyor; çok yazı ve uzak kamera seyircinin ne o
 - Takibin yerine yorum: polis kovalarken "atla" yazanın yardımcısı polisin tavanına atlar (aynı seyirci 20 sn'de bir).
 - Yayıncının kendisi de görünür ve konuşur olmalı: kamyon kendi gittiği için yayın otomatik içerik sanılabilir (oyun dışı öneri).
 - Haydut sandıkla korkuluktan düşerse de sandıkla kaçmış sayılır.
-- Benzin yorumu: yorumda "benzin" ("fuel") yazan depoya %5 ekler, aynı kişi 2 sn'de bir (ilk hali %2 / 3 sn, yavaş kaldı). Güvenli kipte beğeni benzin vermediği ve kamyon kendi giderken tesise girmediği için gerekti (tam depo ~2 dk). Listede ve baloncukta "benzin yazın" yazar.
+- Benzin yorumu: yorumda "benzin" ("fuel") yazan depoya %5 ekler, aynı kişi 0,5 sn'de bir (ilk hali %2 / 3 sn, sonra 2 sn; 2026-12-19'da yayıncı aynı kişinin art arda yazdıklarının da sayılmasını istedi. TikTok da aynı yorumun art arda gönderilmesini engelleyebilir: "benzinn", "benzinnn" gibi uzatılmışlar da sayılır). Güvenli kipte beğeni benzin vermediği ve kamyon kendi giderken tesise girmediği için gerekti (tam depo ~2 dk). Listede ve baloncukta "benzin yazın" yazar.
 - Sağdaki hediye listesi 4 yerine 7 satır gösterir.
 
 ## Açık kararlar
