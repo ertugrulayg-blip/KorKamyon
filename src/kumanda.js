@@ -4,6 +4,7 @@
 // adreste bekler. "Yeni bağlantı" eski linki geçersiz kılar. Olaylar yalnız oda sahibinde oyuna işlenir.
 import { net } from './state.js';
 import { FIRE, PC, BOT, T, players, say } from './sim.js';
+import { balonGoster } from './seyirci.js';
 import { olay } from './tiktok.js';
 import { konusAyar, konusKaydet, soyle, sustur } from './konus.js';
 
@@ -81,6 +82,7 @@ function isle(d, c) {
   else if (d.t === 'paylas') olay('share', { user });
   else if (d.t === 'yorum') olay('chat', { user, comment: String(d.metin || '').slice(0, 60) });
   else if (d.t === 'dene') deneme(d.is);
+  else if (d.t === 'balon') balonGoster(String(d.k || '')); // yayıncının baloncuğu: "ekrana tıklayın"
   if (T.state !== 'run') c.send({ t: 'uyari', k: 'oyunYok' });
 }
 // Deneme: yardımcıların işini görmek için kamyona bilerek iş açar.

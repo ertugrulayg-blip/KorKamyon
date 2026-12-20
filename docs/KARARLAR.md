@@ -249,6 +249,12 @@ Neden: oyun telefonda dikey izleniyor; çok yazı ve uzak kamera seyircinin ne o
 - Benzin yorumu: yorumda "benzin" ("fuel") yazan depoya %5 ekler, aynı kişi 0,5 sn'de bir (ilk hali %2 / 3 sn, sonra 2 sn; 2026-12-19'da yayıncı aynı kişinin art arda yazdıklarının da sayılmasını istedi. TikTok da aynı yorumun art arda gönderilmesini engelleyebilir: "benzinn", "benzinnn" gibi uzatılmışlar da sayılır). Güvenli kipte beğeni benzin vermediği ve kamyon kendi giderken tesise girmediği için gerekti (tam depo ~2 dk). Listede ve baloncukta "benzin yazın" yazar.
 - Sağdaki hediye listesi 4 yerine 7 satır gösterir.
 
+### 2026-12-20 — Beğeni yeniden benzin verir, kumandadan "ekrana tıklayın" baloncuğu
+- Yayında beğeni ve hediye gelmiyordu; yayıncı seyirciyi beğeniye yönlendirmek istedi. Güvenli kipte de beğeni benzin verir (beğeni başına %0,05, her 100 beğenide +%15 ve en çok beğenen yardıma gelir). Takip ve paylaşım güvenli kipte hâlâ ödülsüz; listede ve kalp göstergesinde beğeni istenmez.
+- Kumandanın en üstünde "Benzin bitiyor, ekrana tıklayın!" düğmesi: yayıncının karakterinin üstünde 5 sn baloncuk çıkar (`balonGoster`), kendiliğinden çıkan baloncuklar onu bastırmaz. Ekrana tıklamak TikTok'ta beğenidir.
+- Hata: oyun bitip yeniden başlayınca "yardım", "benzin" ve "atla" yorumları uzun süre çalışmıyordu (bekleme süreleri yeni oyunda sıfırlanan oyun saatiyle tutuluyordu). Artık gerçek saatle tutulur. Aynı sebeple yeni oyunda polis uzun süre gelmiyordu ve rekor kaydı gecikiyordu; o zamanlar da yeni oyunda sıfırlanır.
+- "yardım" yazan, kasada iş olmasa da 15 sn kalır (önce 6 sn boş kalınca iniyordu). Aynı kişi 20 sn'de bir yazabilir (önce 30).
+
 ## Açık kararlar
 - **İsim:** "Road Hogs" kalıcı mı; marka/Steam araması sahibinde.
 - **Fiyat ve çıkış biçimi:** erken erişim mi, tam sürüm mü.
