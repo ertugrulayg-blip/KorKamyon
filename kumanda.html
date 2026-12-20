@@ -23,7 +23,7 @@
   button{border:0;border-radius:12px;padding:12px 8px;font:700 15px system-ui,sans-serif;color:#fff;background:#2b3448;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   button:active{transform:scale(.96);filter:brightness(1.25)}
   button small{display:block;font-weight:500;font-size:11px;color:#c7cedb;margin-top:2px}
-  .iyi{background:#1f6f43}.kotu{background:#8a2a2e}.altin{background:#7a5a12}.mavi{background:#24508a}
+  .iyi{background:#1f6f43}.kotu{background:#8a2a2e}.altin{background:#7a5a12}.mavi{background:#24508a}.genis{grid-column:1/-1;font-size:17px;padding:16px 8px}
   .kucuk{padding:8px 10px;font-size:13px;border-radius:9px}
   .soz{display:flex;gap:6px;margin-bottom:6px}.soz button:first-child{flex:1;text-align:left;font-weight:600}
   .satir{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
@@ -38,6 +38,11 @@
 <h1>🚚 <span data-t="baslik"></span></h1>
 <div id="durum" class="durum bekle"></div>
 <div id="oyun" class="oyun"></div>
+
+<h2 data-t="balon"></h2>
+<div class="izgara">
+  <button class="altin genis" data-g="balon" data-k="b_tikla">💬 <span data-t="tikla"></span><small data-t="tiklaNot"></small></button>
+</div>
 
 <h2 data-t="kimden"></h2>
 <div class="ad"><input id="ad" type="text" maxlength="14" autocomplete="off" spellcheck="false"><button id="zar" class="kucuk" title="🎲">🎲</button></div>
@@ -81,6 +86,7 @@
 <script>
 (() => {
   const TR = {
+    balon: 'Baloncuk', tikla: 'Benzin bitiyor, ekrana tıklayın!', tiklaNot: 'karakterin üstünde yazar',
     baslik: 'Yayın kumandası', kimden: 'Kimin adına', kimdenNot: 'Oyunda bu ad görünür ve seslendirilir. Boşsa rastgele bir ad seçilir.',
     yardim: 'Seyirci yardımı', gul: 'Gül', gulNot: 'yardımcı gelir, tamir eder', gul5Not: 'daha uzun yardım', buyuk: 'Büyük hediye', buyukNot: 'süper yardım',
     takip: 'Takip', takipNot: 'belayı bitirir', begeniNot: 'beğeni, benzin', paylas: 'Paylaşım', paylasNot: 'tamir', kurtar: 'Kurtar', kurtarNot: 'yangın, polis, haydut gider',
@@ -95,6 +101,7 @@
     sozler: ['Hoş geldiniz! Kamyon yola çıkıyor!', 'Gül için çok teşekkürler!', 'Takip etmeyi unutmayın!', 'Kamyon yanıyor, yardım edin!', 'Polis peşimizde, gaz gaz!', 'Beğenileri patlatın, benzin bitiyor!', 'Haydut kasada! Levyeyi kapan gelsin!', 'Bu yayın efsane oldu!'],
   };
   const EN = {
+    balon: 'Speech bubble', tikla: 'Out of fuel, tap the screen!', tiklaNot: 'shown above the character',
     baslik: 'Stream remote', kimden: 'On behalf of', kimdenNot: 'This name appears in the game and is read aloud. Empty means a random name.',
     yardim: 'Viewer help', gul: 'Rose', gulNot: 'a helper comes and repairs', gul5Not: 'longer help', buyuk: 'Big gift', buyukNot: 'super help',
     takip: 'Follow', takipNot: 'ends trouble', begeniNot: 'likes, fuel', paylas: 'Share', paylasNot: 'repair', kurtar: 'Rescue', kurtarNot: 'fire, police, bandit gone',
@@ -167,7 +174,7 @@
   // ---------- olay düğmeleri ----------
   for (const b of document.querySelectorAll('button[data-g]')) b.onclick = () => {
     const g = b.dataset.g, m = { t: g, ad: kim() };
-    if (b.dataset.h) m.h = b.dataset.h; if (b.dataset.adet) m.adet = +b.dataset.adet; if (b.dataset.metin) m.metin = b.dataset.metin; if (b.dataset.is) m.is = b.dataset.is;
+    if (b.dataset.h) m.h = b.dataset.h; if (b.dataset.adet) m.adet = +b.dataset.adet; if (b.dataset.metin) m.metin = b.dataset.metin; if (b.dataset.is) m.is = b.dataset.is; if (b.dataset.k) m.k = b.dataset.k;
     if (gonder(m)) bildir(D.gitti + ': ' + b.textContent.replace(/\s+/g, ' ').trim().split(' ').slice(0, 3).join(' '));
   };
 

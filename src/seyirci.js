@@ -17,7 +17,8 @@ const KALP_YAKIT = 0.05; // kalp başına yakıt (%): 1000 kalp = %50
 const KASADA = 10; // (2026-12-16: 4 → 6, 2026-12-17: → 10) kasada toplam kişi: gerçek oyuncular (şoför hariç) + yardımcılar
 const SURE_TABAN = 20, SURE_ELMAS = 3, SURE_UST = 30; // görev süresi (sn): 20 + elmas × 3, en çok 30 sn (bir seyirci kasada 30 sn'den fazla durmaz)
 const BOS_GIT = 6; // işi kalmayan yardımcı bu kadar sn boş bekleyince görevini bitirip kasadan iner
-const YORUM_SURE = 15, YORUM_ARA = 30; // yorumla gelen yardımcının görev süresi; aynı seyircinin iki yardım yorumu arası (sn)
+const YORUM_SURE = 15, YORUM_ARA = 20; // yorumla gelen yardımcının görev süresi; aynı seyircinin iki yardım yorumu arası (sn)
+// "yardım" yazan, kasada iş olmasa da YORUM_SURE boyunca kalır (BOS_GIT ona işlemez; 2026-12-20)
 // Özel hediyeler (TikTok'taki İngilizce adı ya da kimliği). Bela hediyeleri yardımcı vermez, başa iş açar; kurtarış hepsini giderir.
 // Değiştirmek için buraya yaz. (Ekrandaki seyirci yazıları oyunda yok; yayıncı TikFinity ile ekler.)
 export const OZEL = [
@@ -126,7 +127,7 @@ T.tt.guvenli = guvenliAcik;
 
 export function kalp(nick, adet = 1) {
   yayinKipi(true);
-  if (guvenliAcik) return; // güvenli kip: beğeni ödülsüz
+  // 2026-12-20: güvenli kipte de beğeni benzin verir (yayıncının isteği; takip ve paylaşım hâlâ ödülsüz)
   if (T.state !== 'run' || T.cd > 0) return;
   adet = Math.max(1, adet | 0); nick = temizAd(nick);
   T.fuel = Math.min(100, T.fuel + adet * KALP_YAKIT);
@@ -181,20 +182,23 @@ const SEZ_KELIME = ['şezlong', 'sezlong', 'şezlon', 'sezlon', 'chair', 'sunbed
 // Aynı seyirci BENZIN_ARA sn'de bir (yalnız aynı yorumun iki kez sayılmasına karşı; 2026-12-19'da 2 sn'den indi:
 // yayıncı aynı kişinin art arda yazdıklarının da sayılmasını istedi). Seslendirilmez (çok sık gelir).
 const BENZIN_KELIME = ['benzin', 'fuel', 'gas'], BENZIN_YORUM = 5, BENZIN_ARA = 0.5; // 2026-12-18: %2 / 3 sn yavaş kaldı
-const benzinSon = new Map(); // seyirci adı → son "benzin" yorumunun zamanı (T.t)
+// Bekleme süreleri oyun saatiyle (T.t) değil gerçek saatle tutulur: T.t yeni oyunda sıfırlanır, eski kayıtlar
+// yeni oyunda seyirciyi uzun süre engelliyordu (2026-12-20: oyun bitip yeniden başlayınca "yardım" çalışmıyordu).
+const saat = () => performance.now() / 1000;
+const benzinSon = new Map(); // seyirci adı → son "benzin" yorumunun zamanı (saat)
 function benzinYorum(nick) {
   if (T.cd > 0) return;
-  if (T.t - (benzinSon.get(nick) ?? -1e9) < BENZIN_ARA) return;
-  benzinSon.set(nick, T.t); if (benzinSon.size > 500) benzinSon.clear();
+  if (saat() - (benzinSon.get(nick) ?? -1e9) < BENZIN_ARA) return;
+  benzinSon.set(nick, saat()); if (benzinSon.size > 500) benzinSon.clear();
   T.fuel = Math.min(100, T.fuel + BENZIN_YORUM);
 }
 // "atla": polis kovalarken yazanın yardımcısı polisin tavanına atlar (takibin yerine; seyirci başına ATLA_ARA sn'de bir)
 const ATLA_KELIME = ['atla', 'jump'], ATLA_ARA = 20;
-const atlaSon = new Map(); // seyirci adı → son "atla" yorumunun zamanı (T.t)
+const atlaSon = new Map(); // seyirci adı → son "atla" yorumunun zamanı (saat)
 function atlaYorum(nick) {
   if (!polisVar() || T.cd > 0) return;
-  if (T.t - (atlaSon.get(nick) ?? -1e9) < ATLA_ARA) return;
-  atlaSon.set(nick, T.t); if (atlaSon.size > 300) atlaSon.clear();
+  if (saat() - (atlaSon.get(nick) ?? -1e9) < ATLA_ARA) return;
+  atlaSon.set(nick, saat()); if (atlaSon.size > 300) atlaSon.clear();
   if (polisAvcisi(nick)) say('ttTakipPolisAtla', nick);
 }
 const SAL_KELIME = ['salincak', 'salinca', 'swing'], SAL_SURE = 20; // yorumla salıncağa binen ne kadar sallanır (sn)
@@ -232,13 +236,13 @@ export function yorum(nick, metin) {
 // "yardım" yazan seyircinin adı boştaki bir yardımcıya yazılır (YORUM_SURE sn çalışır). Hediyeyle gelenin yerini almaz;
 // aynı seyirci YORUM_ARA sn'de bir yazabilir.
 const YARDIM_KELIME = ['yardim', 'yardimci', 'yardima', 'imdat', 'help', 'helper'];
-const yorumSon = new Map(); // seyirci adı → son yardım yorumunun zamanı (T.t)
+const yorumSon = new Map(); // seyirci adı → son yardım yorumunun zamanı (saat)
 function yorumYardim(nick) {
   if (T.cd > 0 || yardimcilar().some((q) => q.name === nick)) return;
-  if (T.t - (yorumSon.get(nick) ?? -1e9) < YORUM_ARA) return;
+  if (saat() - (yorumSon.get(nick) ?? -1e9) < YORUM_ARA) return;
   if (!bosYardimci()) return;
-  yorumSon.set(nick, T.t); if (yorumSon.size > 200) yorumSon.clear();
-  gorevVer(nick, YORUM_SURE);
+  yorumSon.set(nick, saat()); if (yorumSon.size > 200) yorumSon.clear();
+  gorevVer(nick, YORUM_SURE, true, true);
 }
 function sezBitir(kalk = true) {
   const h = sezde.h; sezde = null;
@@ -274,7 +278,7 @@ function kalpGucu() {
 }
 
 // Hediye atanın adı bir yardımcıya yazılır. Aynı seyirci yine atarsa süresi uzar; boş yardımcı yoksa süresi en az kalan devredilir.
-function gorevVer(nick, sure, soyle = true) {
+function gorevVer(nick, sure, soyle = true, kal = false) {
   if (!kapasite()) { bekleyen.push([nick, sure]); return; }
   const Y = yardimcilar();
   const h = Y.find((q) => q.name === nick) || bosYardimci() || Y.filter((q) => (!sezde || q !== sezde.h) && !q.binek).sort((a, b) => a.gorevT - b.gorevT)[0] || Y[0];
@@ -282,6 +286,7 @@ function gorevVer(nick, sure, soyle = true) {
   if (sezde && sezde.h === h) sezBitir(false); // şezlongdaki yardımcı hediyeyle işe döner
   const ek = h.name === nick ? h.gorevT : 0;
   if (h.name !== nick) balonGelen(nick); // yeni gelen: yayıncı baloncukla karşılar
+  h.kal = kal || (h.name === nick && h.kal); // kal: iş olmasa da süresini doldurur
   h.name = nick; h.gorevT = Math.min(SURE_UST, ek + sure); h.hedefAd = '';
   if (soyle) say('ttYardimci', nick);
 }
@@ -314,6 +319,16 @@ function balonGelen(nick) {
 }
 export function balonSifirla() {
   T.tt.balon = null; balon.son.clear(); balon.t = 0; balon.onem = 0; balon.aday.length = 0; balon.gelen.length = 0; balon.bosT = 0; balon.once = {}; balon.rekorDedi = false;
+}
+// Kumandadan elle istenen baloncuk (yayıncı seyirciyi yönlendirir; 2026-12-20): sıra beklemez, BALON_TEKRAR'a takılmaz,
+// kendiliğinden çıkanlar onu BALON_EL sn boyunca bastıramaz.
+const BALON_EL = 5, BALON_KUMANDA = ['b_tikla'];
+export function balonGoster(kod) {
+  if (!BALON_KUMANDA.includes(kod) || !T.tt.on || T.state !== 'run' || T.cd > 0) return false;
+  const sahip = [...players.values()].find((p) => !p.yd && !p.bot);
+  if (!sahip) return false;
+  T.tt.balon = [kod, '', sahip.id]; balon.t = BALON_EL; balon.onem = 99;
+  return true;
 }
 function balonAday(kod, param = '', adlar = null) { if (!balon.aday.some((a) => a[0] === kod)) balon.aday.push([kod, param, 0, adlar]); }
 // Bu adımda süren durumlar (bir şey yeni başladığında baloncuk çıkar)
@@ -443,7 +458,7 @@ function yonet(h, dt, alinan) {
   h.is = is ? is.ikon : '';
   // işi kalmayan yardımcı biraz bekler, sonra görevini bitirip kasadan iner (kimse 30 sn'yi doldurmak zorunda değil)
   h.bosT = is || h.polisAv ? 0 : (h.bosT || 0) + dt;
-  if (h.gorevT > 0 && h.bosT > BOS_GIT) { h.gorevT = 0; say('ttGorevBitti', h.name); h.name = ''; }
+  if (h.gorevT > 0 && h.bosT > BOS_GIT && !h.kal) { h.gorevT = 0; say('ttGorevBitti', h.name); h.name = ''; }
   if (h.dead > 0 || h.stun > 0) { h.inp = I; return; }
   if (!is) { bosta(h, I, dt); h.inp = I; return; }
 

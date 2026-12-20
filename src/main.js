@@ -4,7 +4,7 @@ import { L, dilSec, sayfayiCevir } from './dil.js';
 import { $, BUMP, DBG, GATE, INLET, KENAR, OBS, ODA, POLZ, RAIN, WHEEL, cx } from './world.js';
 import { asamaSec, oyun, AH, AIR, BLIM, BOT, CR, DH, DRL, EX, FIRE, NZ, OIL, PC, SPOT, T, TKS, eject, hitPlayer, jolt, mkPlayer, place, players, pourOil, simStep, snap, startGame } from './sim.js';
 import { stepEgitim } from './egitim.js';
-import { guvenli, guvenliKip, balonSifirla, binekSifirla, cinsiyetOf, hediye, izleyici, kalp, paylasim, stepSeyirci, takip, yardimcilar, yayinKipi, yorum } from './seyirci.js';
+import { guvenli, guvenliKip, balonGoster, balonSifirla, binekSifirla, cinsiyetOf, hediye, izleyici, kalp, paylasim, stepSeyirci, takip, yardimcilar, yayinKipi, yorum } from './seyirci.js';
 import { deneme as ttDeneme } from './tiktok.js';
 import { cam, ren, scene } from './scene.js';
 import { initSnd } from './audio.js';
@@ -76,7 +76,7 @@ export async function go(kod, host, lobiNo = null) {
 }
 sayfayiCevir(); for (const b of document.querySelectorAll('[data-dil]')) b.onclick = () => dilSec(b.dataset.dil); // dil seçimi: menüde ve ayarlarda
 $('ad').value = localStorage.getItem('kk-ad') || ''; try { const msj = sessionStorage.getItem('kk-mesaj'); if (msj) { durum(L(msj)); sessionStorage.removeItem('kk-mesaj'); } } catch (e) {} $('kur').onclick = () => { if (steam) return go('', true); const k = $('kod').value.trim().toUpperCase(); go(k.length === 4 ? k : '', true); }; $('katil').onclick = () => { const k = $('kod').value.trim().toUpperCase(); if (k.length === 4) go(k, false); else durum(L('kodYaz')); };
-if (DBG) window.G = { ui, KENAR, seyirci: { guvenli, guvenliKip, balonSifirla, binekSifirla, izleyici, cinsiyetOf, yorum, hediye, kalp, paylasim, takip, yardimcilar, yayinKipi, deneme: ttDeneme }, oyun, asamaSec, dusur, conns, get barSahne() { return import('./bar.js'); }, kick, kamera: cam, ren, scene, cx, hitPlayer, CR, FIRE, EX, GATE, RAIN, jolt, get BOT() { return BOT; }, PC, OIL, POLZ, pourOil, eject, T, TKS, NZ, AH, AIR, DH, DRL, SPOT, BLIM, players, OBS, BUMP, key, cnt, startGame, mkPlayer, place, simStep, WHEEL, INLET, get V() { return V; }, set cam(v) { ui.camMode = v; } };
+if (DBG) window.G = { ui, KENAR, seyirci: { guvenli, guvenliKip, balonGoster, balonSifirla, binekSifirla, izleyici, cinsiyetOf, yorum, hediye, kalp, paylasim, takip, yardimcilar, yayinKipi, deneme: ttDeneme }, oyun, asamaSec, dusur, conns, get barSahne() { return import('./bar.js'); }, kick, kamera: cam, ren, scene, cx, hitPlayer, CR, FIRE, EX, GATE, RAIN, jolt, get BOT() { return BOT; }, PC, OIL, POLZ, pourOil, eject, T, TKS, NZ, AH, AIR, DH, DRL, SPOT, BLIM, players, OBS, BUMP, key, cnt, startGame, mkPlayer, place, simStep, WHEEL, INLET, get V() { return V; }, set cam(v) { ui.camMode = v; } };
 
 // Masaüstünde Steam açıksa: oda Steam lobisiyle kurulur, arkadaşlar davetle ya da Steam arkadaş listesinden "Oyuna katıl" ile gelir.
 steamDurum().then((st) => {

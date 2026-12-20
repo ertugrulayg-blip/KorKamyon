@@ -37,7 +37,7 @@ const S = {
     kalpDoldur: 'DOLDUR', polisIpucu: '🚓 Takip et → polis arabasına atla!',
     // yayıncının konuşma baloncuğu (seyirci.js balonAdim)
     b_hosgeldin: (a) => 'Hoş geldin ' + a + '!', b_hosgeldinCok: (a) => 'Hoş geldiniz ' + a + '!',
-    b_benzin50: 'Beğenin, benzin bitiyor! ⛽', b_benzin20: 'Benzin bitmek üzere!', b_polis: 'Takip edip polisin üstüne atlayın! 🚓',
+    b_tikla: 'Benzin bitiyor! Ekrana tıklayın! ❤️', b_benzin50: 'Beğenin, benzin bitiyor! ⛽', b_benzin20: 'Benzin bitmek üzere!', b_polis: 'Takip edip polisin üstüne atlayın! 🚓',
     b_yangin: 'Yangın var! 🔥', b_haydut: 'Haydut! Vurun şunu! 🥷', b_lastik: 'Lastik patladı!', b_can40: 'Kamyon dağılıyor, paylaşın tamir edelim!',
     b_rekorYakin: 'Rekora az kaldı!', b_yeniRekor: 'YENİ REKOR! 🏆', b_bos: "Kimse yok mu? 'yardım' yazın!",
     hd_liste: [['🌹', 'Gül', 'Benzin'], ['💬', '"benzin"', 'Benzin'], ['❤️', 'Beğeni', 'Benzin'], ['🏆', 'En çok beğeni', 'İşçi'], ['🎁', 'Hediye', 'İşçi'], ['💬', '"yardım"', 'İşçi'], ['💬', '"salıncak"', 'Salıncak'], ['🧴', 'Parfüm', 'Tramplen'], ['🕶️', 'Güneş Gözlüğü', 'Şoför+Turbo'], ['➕', 'Takip', 'Polise atla'], ['🫰', 'Parmak Kalp', 'Kurtar'], ['🔁', 'Paylaş', 'Tamir'],
@@ -138,7 +138,7 @@ const S = {
     kalpDoldur: 'FILL UP', polisIpucu: '🚓 Follow → jump on the police car!',
     // streamer's speech bubble (seyirci.js balonAdim)
     b_hosgeldin: (a) => 'Welcome ' + a + '!', b_hosgeldinCok: (a) => 'Welcome ' + a + '!',
-    b_benzin50: 'Like it, we are running out of fuel! ⛽', b_benzin20: 'Almost out of fuel!', b_polis: 'Follow and jump on the cop car! 🚓',
+    b_tikla: 'Running out of fuel! Tap the screen! ❤️', b_benzin50: 'Like it, we are running out of fuel! ⛽', b_benzin20: 'Almost out of fuel!', b_polis: 'Follow and jump on the cop car! 🚓',
     b_yangin: 'Fire! 🔥', b_haydut: 'Bandit! Hit him! 🥷', b_lastik: 'Flat tire!', b_can40: 'The truck is falling apart, share so we can fix it!',
     b_rekorYakin: 'The record is close!', b_yeniRekor: 'NEW RECORD! 🏆', b_bos: "Anyone there? Type 'help'!",
     hd_liste: [['🌹', 'Rose', 'Fuel'], ['💬', '"fuel"', 'Fuel'], ['❤️', 'Like', 'Fuel'], ['🏆', 'Top liker', 'Helper'], ['🎁', 'Gift', 'Helper'], ['💬', '"help"', 'Helper'], ['💬', '"swing"', 'Swing'], ['🧴', 'Perfume', 'Trampoline'], ['🕶️', 'Sunglasses', 'Driver+Turbo'], ['➕', 'Follow', 'Jump the cops'], ['🫰', 'Finger Heart', 'Rescue'], ['🔁', 'Share', 'Repair'],
@@ -223,11 +223,11 @@ function buyuk(s) { return s[0].toLocaleUpperCase(DIL === 'tr' ? 'tr' : 'en') + 
     tr: { atla: ['💬', '"atla"', 'Polise atla'], polisIpucuG: '🚓 "atla" yaz → polis arabasına atla!',
       b_benzin50G: "Benzin azalıyor! 'benzin' yazın ⛽", b_benzin20G: "Benzin bitiyor! 'benzin' yazın!", b_polisG: "Polis! 'atla' yazın, üstüne atlayalım! 🚓", b_can40G: 'Kamyon dağılıyor!',
       guvenliBaslik: 'Güvenli yayın', guvenliAcik: 'Açık', guvenliKapali: 'Kapalı',
-      guvenliNot: 'Açıkken takip, beğeni ve paylaşım oyunda bir şey yapmaz ve ekranda istenmez (TikTok bunları ödüle bağlamayı "sahte etkileşim" sayıp yayını kısıtlıyor). Hediyeler ve yorumlar çalışır; polise "atla" yorumuyla atlanır.' },
+      guvenliNot: 'Açıkken takip ve paylaşım oyunda bir şey yapmaz; takip, beğeni ve paylaşım ekranda istenmez (TikTok bunları ödüle bağlamayı "sahte etkileşim" sayıp yayını kısıtlıyor). Beğeni yine benzin verir. Hediyeler ve yorumlar çalışır; polise "atla" yorumuyla atlanır.' },
     en: { atla: ['💬', '"jump"', 'Jump the cops'], polisIpucuG: '🚓 Type "jump" → jump on the police car!',
       b_benzin50G: "Fuel is getting low! Type 'fuel' ⛽", b_benzin20G: "Almost out of fuel! Type 'fuel'!", b_polisG: "Cops! Type 'jump' and let's land on them! 🚓", b_can40G: 'The truck is falling apart!',
       guvenliBaslik: 'Safe stream', guvenliAcik: 'On', guvenliKapali: 'Off',
-      guvenliNot: 'When on, follows, likes and shares do nothing in the game and are never asked for on screen (TikTok restricts streams that reward them as "fake engagement"). Gifts and comments still work; type "jump" to jump on the cops.' },
+      guvenliNot: 'When on, follows and shares do nothing in the game; follows, likes and shares are never asked for on screen (TikTok restricts streams that reward them as "fake engagement"). Likes still give fuel. Gifts and comments still work; type "jump" to jump on the cops.' },
   };
   for (const d of ['tr', 'en']) {
     const { atla, ...yazi } = G[d], liste = S[d].hd_liste.filter((r) => !ODULLU.includes(r[0]));

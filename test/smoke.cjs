@@ -78,6 +78,8 @@ const PORT = 8791, OUT = path.join(__dirname, 'out'); fs.mkdirSync(OUT, { recurs
     ok('yayında kamyon ekranın soluna yaslanır', await olana(() => G.kamera.view && G.kamera.view.enabled && G.kamera.view.offsetX > 0));
     ok('yayında kalp ve hediye listesi görünür', await olana(() => getComputedStyle(document.getElementById('kalpDoldur')).display !== 'none' && document.querySelectorAll('#hediyeler .sat').length > 4));
     await sabit(); await ev(() => G.seyirci.yorum('Yardimsever', 'yardım edin')); ok('yorumla yardımcı gelir', await olana(() => G.seyirci.yardimcilar().some((h) => h.name === 'Yardimsever')));
+    await ev(() => { for (const h of G.seyirci.yardimcilar()) if (h.name === 'Yardimsever') h.bosT = 7; }); await bekle(400);
+    ok('"yardım" yazan iş olmasa da süresini doldurur', await ev(() => G.seyirci.yardimcilar().some((h) => h.name === 'Yardimsever' && h.kal)));
     await ev(() => G.seyirci.yorum('Salli', 'SALINCAK!')); ok('yorumla salıncağa binilir ve sallanır', await olana(() => G.seyirci.yardimcilar().some((h) => h.name === 'Salli' && h.sal) && Math.abs(G.T.salA[0]) + Math.abs(G.T.salA[1]) > 0.02, 20000), await ev(() => JSON.stringify(G.seyirci.yardimcilar().map((h) => [h.name, h.sal, h.salHedef]))));
     await ev(() => { G.seyirci.yorum('Kizim', 'ben KADINIM'); G.seyirci.yorum('Kizim', 'kadın'); G.seyirci.yorum('Oglum', 'ERKEK yardım'); });
     ok('yorumla "erkek"/"kadın" yazan seyirci gövdesini seçer', await olana(() => G.seyirci.cinsiyetOf('Kizim') === 'k' && G.V.p.some((p) => p.n === 'Oglum' && p.cs === 'e')), await ev(() => G.seyirci.cinsiyetOf('Kizim') + ' ' + JSON.stringify(G.V.p.filter((p) => p.yd).map((p) => [p.n, p.cs]))));
@@ -123,8 +125,10 @@ const PORT = 8791, OUT = path.join(__dirname, 'out'); fs.mkdirSync(OUT, { recurs
     ok('ikinci gelişte karşılanmaz, yalnız yeni gelen', await olana(() => { const b = G.T.tt.balon; return !!b && b[0] === 'b_hosgeldin' && b[1] === 'Yeni3'; }, 8000) && await ev(() => !window.__balon.some((b) => b.includes('Selam1'))));
     await ev(() => { clearInterval(window.__bi); }); await sabit();
     // güvenli yayın (varsayılan): takip, beğeni, paylaşım ödülsüz ve ekranda istenmez; polise "atla" yorumuyla atlanır
-    { const r = await ev(() => { G.seyirci.guvenliKip(true); G.T.fuel = 40; G.T.dmg = [0, 30, 0, 0]; G.T.tt.kalp = 0; G.seyirci.kalp('x', 500); G.seyirci.takip('y'); G.seyirci.paylasim('z'); return [G.T.fuel, G.T.dmg[1], G.T.tt.kalp]; });
-      ok('güvenli kipte takip, beğeni, paylaşım ödülsüz', r[0] <= 40 && r[1] >= 29.9 && r[2] === 0, JSON.stringify(r)); }
+    { const r = await ev(() => { G.seyirci.guvenliKip(true); G.T.fuel = 40; G.T.dmg = [0, 30, 0, 0]; G.seyirci.takip('y'); G.seyirci.paylasim('z'); const f = G.T.fuel; G.T.tt.kalp = 0; G.seyirci.kalp('x', 50); return [f, G.T.dmg[1], G.T.fuel]; });
+      ok('güvenli kipte takip, paylaşım ödülsüz; beğeni benzin verir', r[0] <= 40 && r[1] >= 29.9 && r[2] > 42 && r[2] < 43, JSON.stringify(r)); }
+    { const r = await ev(() => G.seyirci.balonGoster('b_tikla') && G.T.tt.balon && G.T.tt.balon[0]);
+      ok('kumandadan "ekrana tıklayın" baloncuğu', r === 'b_tikla' && await olana(() => /tıklayın|Tap the screen/.test(document.getElementById('balon').textContent), 3000), r); }
     ok('güvenli kipte liste ve kalp takip/beğeni istemez', await olana(() => { const t = document.getElementById('hediyeler').textContent; return document.body.classList.contains('guvenli') && getComputedStyle(document.getElementById('kalpDoldur')).display === 'none' && !/Takip|Follow|Beğeni|Like|Paylaş|Share/.test(t) && /"atla"|"jump"/.test(t); }, 5000), await ev(() => document.getElementById('hediyeler').textContent));
     await ev(() => { G.T.dmg = [0, 0, 0, 0]; Object.assign(G.PC, { st: 2, x: 0, z: -9.4, hp: 100, t: 0, ram: 5, slip: 0 }); G.seyirci.yorum('Atlayan', 'ATLAAA!'); });
     { const r = await ev(() => { G.T.fuel = 40; G.seyirci.yorum('Pompaci', 'BENZİİN'); G.seyirci.yorum('Pompaci', 'benzin'); G.seyirci.yorum('Diger', 'benzin lazım'); return G.T.fuel; });
